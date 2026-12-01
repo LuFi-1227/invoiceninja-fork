@@ -45,6 +45,7 @@ import { permission } from './guards/guards/permission';
 
 const Dashboard = lazy(() => import('$app/pages/dashboard/Dashboard'));
 const Cashbook = lazy(() => import('$app/pages/cashbook/Cashbook'));
+const Contracts = lazy(() => import('$app/pages/contracts/Contracts'));
 const CalendarConnectionComplete = lazy(
   () => import('$app/pages/tasks/calendar/Complete')
 );
@@ -67,6 +68,10 @@ export const routes = (
       <Route
         path="/cashbook"
         element={<Cashbook />}
+      />
+      <Route
+        path="/contracts"
+        element={<Contracts />}
       />
       {invoiceRoutes}
       {clientRoutes}

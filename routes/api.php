@@ -435,6 +435,24 @@ Route::group(['middleware' => ['throttle:api', 'token_auth', 'valid_json','local
     Route::post('inter/test_connection', [\App\Http\Controllers\InterController::class, 'testConnection'])->name('inter.test_connection');
     Route::post('inter/register_webhook', [\App\Http\Controllers\InterController::class, 'registerWebhook'])->name('inter.register_webhook');
     Route::post('inter/sync_cashbook', [\App\Http\Controllers\InterController::class, 'syncCashbook'])->name('inter.sync_cashbook');
+
+    // Contracts & Assinafy Electronic Signatures
+    Route::get('contracts', [\App\Http\Controllers\ContractController::class, 'index'])->name('contracts.index');
+    Route::post('contracts', [\App\Http\Controllers\ContractController::class, 'store'])->name('contracts.store');
+    Route::put('contracts/{id}', [\App\Http\Controllers\ContractController::class, 'update'])->whereNumber('id')->name('contracts.update');
+    Route::delete('contracts/{id}', [\App\Http\Controllers\ContractController::class, 'destroy'])->whereNumber('id')->name('contracts.destroy');
+    Route::post('contracts/{id}/send_to_assinafy', [\App\Http\Controllers\ContractController::class, 'sendToAssinafy'])->whereNumber('id')->name('contracts.send_to_assinafy');
+    Route::post('contracts/{id}/sync_assinafy', [\App\Http\Controllers\ContractController::class, 'syncAssinafy'])->whereNumber('id')->name('contracts.sync_assinafy');
+    Route::get('contracts/{id}/download', [\App\Http\Controllers\ContractController::class, 'downloadPdf'])->whereNumber('id')->name('contracts.download');
+
+    Route::get('contract_templates', [\App\Http\Controllers\ContractController::class, 'indexTemplates'])->name('contract_templates.index');
+    Route::post('contract_templates', [\App\Http\Controllers\ContractController::class, 'storeTemplate'])->name('contract_templates.store');
+    Route::put('contract_templates/{id}', [\App\Http\Controllers\ContractController::class, 'updateTemplate'])->whereNumber('id')->name('contract_templates.update');
+    Route::delete('contract_templates/{id}', [\App\Http\Controllers\ContractController::class, 'destroyTemplate'])->whereNumber('id')->name('contract_templates.destroy');
+
+    Route::get('assinafy/settings', [\App\Http\Controllers\AssinafyController::class, 'getSettings'])->name('assinafy.settings.get');
+    Route::post('assinafy/settings', [\App\Http\Controllers\AssinafyController::class, 'saveSettings'])->name('assinafy.settings.save');
+    Route::post('assinafy/test_connection', [\App\Http\Controllers\AssinafyController::class, 'testConnection'])->name('assinafy.test_connection');
     Route::get('cashbook/export', [\App\Http\Controllers\CashbookController::class, 'export'])->name('cashbook.export');
     Route::post('cashbook/auto_categorize', [\App\Http\Controllers\CashbookController::class, 'autoCategorize'])->name('cashbook.auto_categorize');
     Route::put('cashbook/transactions/{type}/{id}/categorize', [\App\Http\Controllers\CashbookController::class, 'categorizeTransaction'])
@@ -577,6 +595,10 @@ Route::match(['get', 'post'], 'webhooks/asaas/sync_card_expenses/{company_key}',
 Route::match(['get', 'post'], 'webhooks/asaas/sync_incomes/{company_key}', [\App\Http\Controllers\AsaasIncomeController::class, 'webhookSync'])
     ->middleware('throttle:1000,1')
     ->name('webhooks.asaas.sync_incomes');
+
+Route::post('api/v1/webhooks/assinafy/{company_key}', [\App\Http\Controllers\AssinafyController::class, 'webhook'])
+    ->middleware('throttle:1000,1')
+    ->name('webhooks.assinafy');
 
 Route::post('api/v1/postmark_webhook', [PostMarkController::class, 'webhook'])->middleware('throttle:5000,1');
 Route::post('api/v1/sns_webhook', [SNSController::class, 'webhook'])->middleware('throttle:5000,1');

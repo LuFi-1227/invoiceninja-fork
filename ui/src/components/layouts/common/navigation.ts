@@ -70,6 +70,15 @@ export function useNavigation() {
         hasPermission('view_expense'),
     },
     {
+      name: t('contracts', { defaultValue: 'Contratos' }),
+      href: '/contracts',
+      icon: Files,
+      visible:
+        hasPermission('view_dashboard') ||
+        hasPermission('view_client') ||
+        hasPermission('view_invoice'),
+    },
+    {
       name: t('clients'),
       href: '/clients',
       icon: Users,
