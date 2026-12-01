@@ -15,6 +15,8 @@ import { useDebounce } from 'react-use';
 import { useColorScheme } from '$app/common/colors';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useResolveCountry } from '$app/common/hooks/useResolveCountry';
+import { useResolveCurrency } from '$app/common/hooks/useResolveCurrency';
 import CommonProps from '../../common/interfaces/common-props.interface';
 import { ErrorMessage } from '../ErrorMessage';
 import { InputField } from './InputField';
@@ -41,6 +43,11 @@ interface Props extends CommonProps {
 export function NumberInputField(props: Props) {
   const colors = useColorScheme();
   const company = useCurrentCompany();
+  const resolveCountry = useResolveCountry();
+  const resolveCurrency = useResolveCurrency();
+
+  const companyCountry = resolveCountry(company?.settings?.country_id || '');
+  const companyCurrency = resolveCurrency(company?.settings?.currency_id || '');
 
   const reactSettings = useReactSettings();
 
@@ -61,7 +68,19 @@ export function NumberInputField(props: Props) {
       return props.decimalSeparator;
     }
 
-    return company?.use_comma_as_decimal_place ? ',' : '.';
+    if (company?.use_comma_as_decimal_place) {
+      return ',';
+    }
+
+    if (companyCountry?.decimal_separator?.length) {
+      return companyCountry.decimal_separator;
+    }
+
+    if (companyCurrency?.decimal_separator?.length) {
+      return companyCurrency.decimal_separator;
+    }
+
+    return '.';
   };
 
   const getNumberPrecision = (enteredValue?: string) => {
@@ -107,7 +126,24 @@ export function NumberInputField(props: Props) {
       return props.thousandSeparator;
     }
 
-    return company?.use_comma_as_decimal_place ? '.' : ',';
+    if (company?.use_comma_as_decimal_place) {
+      return '.';
+    }
+
+    const decimal = getDecimalSeparator();
+    let thousand = ',';
+
+    if (companyCountry?.thousand_separator?.length) {
+      thousand = companyCountry.thousand_separator;
+    } else if (companyCurrency?.thousand_separator?.length) {
+      thousand = companyCurrency.thousand_separator;
+    }
+
+    if (thousand === decimal) {
+      return decimal === ',' ? '.' : ',';
+    }
+
+    return thousand;
   };
 
   useDebounce(

@@ -361,8 +361,6 @@ export function Details(props: Props) {
                 <NumberInputField
                   label={t('tax_amount')}
                   value={expense.tax_amount1 || ''}
-                  thousandSeparator="."
-                  decimalSeparator=","
                   onValueChange={(value) =>
                     handleChange('tax_amount1', parseFloat(value))
                   }
@@ -415,8 +413,6 @@ export function Details(props: Props) {
                 <NumberInputField
                   label={t('tax_amount')}
                   value={expense.tax_amount2 || ''}
-                  thousandSeparator="."
-                  decimalSeparator=","
                   onValueChange={(value) =>
                     handleChange('tax_amount2', parseFloat(value))
                   }
@@ -468,8 +464,6 @@ export function Details(props: Props) {
                 <NumberInputField
                   label={t('tax_amount')}
                   value={expense.tax_amount3 || ''}
-                  thousandSeparator="."
-                  decimalSeparator=","
                   onValueChange={(value) =>
                     handleChange('tax_amount3', parseFloat(value))
                   }
@@ -484,8 +478,6 @@ export function Details(props: Props) {
             <NumberInputField
               cypressRef="expenseAmount"
               value={expense.amount || ''}
-              thousandSeparator="."
-              decimalSeparator=","
               onValueChange={(value) =>
                 handleChange('amount', parseFloat(value) || 0)
               }
