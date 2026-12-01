@@ -34,6 +34,8 @@ interface Props extends CommonProps {
   placeholder?: string | null;
   disablePrecision?: boolean;
   width?: string;
+  thousandSeparator?: string;
+  decimalSeparator?: string;
 }
 
 export function NumberInputField(props: Props) {
@@ -53,6 +55,10 @@ export function NumberInputField(props: Props) {
   const getDecimalSeparator = () => {
     if (props.precision === 0) {
       return undefined;
+    }
+
+    if (props.decimalSeparator !== undefined) {
+      return props.decimalSeparator;
     }
 
     return company?.use_comma_as_decimal_place ? ',' : '.';
@@ -95,6 +101,10 @@ export function NumberInputField(props: Props) {
   const getThousandSeparator = () => {
     if (props.precision === 0) {
       return undefined;
+    }
+
+    if (props.thousandSeparator !== undefined) {
+      return props.thousandSeparator;
     }
 
     return company?.use_comma_as_decimal_place ? '.' : ',';
