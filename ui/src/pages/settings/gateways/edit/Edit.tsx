@@ -118,7 +118,8 @@ export function Edit() {
 
   useEffect(() => {
     if (
-      companyGateway?.gateway_key === '07e4d88e0bbf4ad1b7dfeb21434c76b7' &&
+      (companyGateway?.gateway_key === '07e4d88e0bbf4ad1b7dfeb21434c76b7' ||
+        companyGateway?.gateway_key === '4d2e8f1a9c3b47e6a5d019f8e2c7b3a1') &&
       searchParams.get('tab') === null
     ) {
       setTabIndex(1);
@@ -226,6 +227,19 @@ export function Edit() {
                       onClick={() => setTabIndex(1)}
                     >
                       Configurar Chaves & Webhook Dinâmico (Passo a Passo)
+                    </Button>
+                  </Element>
+                )}
+
+                {companyGateway.gateway_key ===
+                  '4d2e8f1a9c3b47e6a5d019f8e2c7b3a1' && (
+                  <Element leftSide="Assistente Banco Inter">
+                    <Button
+                      behavior="button"
+                      type="primary"
+                      onClick={() => setTabIndex(1)}
+                    >
+                      Configurar Certificados mTLS, Chaves & Webhook
                     </Button>
                   </Element>
                 )}

@@ -230,6 +230,10 @@ class PdfService
 
             $block = \App\Services\Asaas\AsaasPaymentBlock::forInvoice($entity);
 
+            if (! $block && stripos($html, 'inter-payment-block') === false) {
+                $block = \App\Services\Inter\InterPaymentBlock::forInvoice($entity);
+            }
+
             if (! $block) {
                 return $html;
             }

@@ -101,6 +101,7 @@ export default function Cashbook() {
   // Estados de UI
   const [isExporting, setIsExporting] = useState<string | null>(null);
   const [isSyncingAsaas, setIsSyncingAsaas] = useState<boolean>(false);
+  const [isSyncingInter, setIsSyncingInter] = useState<boolean>(false);
   const [showCategoryModal, setShowCategoryModal] = useState<boolean>(false);
   const [showCategorySummary, setShowCategorySummary] = useState<boolean>(false);
 
@@ -462,6 +463,32 @@ export default function Cashbook() {
     [period, startDate, endDate, refreshAll]
   );
 
+  // Sincronização direta com o extrato do Banco Inter
+  const handleSyncInter = useCallback(() => {
+    setIsSyncingInter(true);
+    request('POST', endpoint('/api/v1/cashbook/sync_inter'), {
+      period,
+      start_date: period === 'custom' ? startDate : undefined,
+      end_date: period === 'custom' ? endDate : undefined,
+    })
+      .then((response) => {
+        const msg =
+          response.data?.message ||
+          'Sincronização com Banco Inter concluída com sucesso!';
+        toast.success(msg);
+        refreshAll();
+      })
+      .catch((error) => {
+        const errMsg =
+          error?.response?.data?.message ||
+          'Erro ao sincronizar com Banco Inter.';
+        toast.error(errMsg);
+      })
+      .finally(() => {
+        setIsSyncingInter(false);
+      });
+  }, [period, startDate, endDate, refreshAll]);
+
   // Formatação segura de moeda
   const formatVal = (val: number): string => {
     return String(
@@ -527,6 +554,28 @@ export default function Cashbook() {
               />
             )}
             <span>Sincronizar Asaas</span>
+          </button>
+
+          {/* Botão Sincronizar Banco Inter */}
+          <button
+            type="button"
+            onClick={handleSyncInter}
+            disabled={isSyncingInter || isFetching}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
+            style={{ backgroundColor: '#ea580c' }}
+            title="Sincronizar extrato (entradas, saídas e Pix) diretamente da conta Banco Inter"
+          >
+            {isSyncingInter ? (
+              <span className="inline-flex w-3.5 h-3.5">
+                <Spinner variant="light" />
+              </span>
+            ) : (
+              <RefreshCw
+                size={14}
+                className={classNames({ 'animate-spin': isSyncingInter })}
+              />
+            )}
+            <span>Sincronizar Inter</span>
           </button>
 
           {/* Botão de Atualizar */}

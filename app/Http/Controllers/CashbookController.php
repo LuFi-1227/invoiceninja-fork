@@ -1226,4 +1226,22 @@ class CashbookController extends BaseController
 
         return response()->json($result, $result['success'] ? 200 : 422);
     }
+
+    /**
+     * Sincronizar extrato do Banco Inter diretamente a partir do Livro Caixa.
+     * POST /api/v1/cashbook/sync_inter
+     */
+    public function syncInter(Request $request): JsonResponse
+    {
+        $company = $this->resolveCompany($request);
+        [$startDate, $endDate] = $this->resolveDates($request);
+
+        $service = \App\Services\Inter\InterCashbookSyncService::forCompany($company);
+        $result = $service->sync([
+            'start_date' => $startDate,
+            'finish_date' => $endDate,
+        ]);
+
+        return response()->json($result, ($result['success'] ?? false) ? 200 : 422);
+    }
 }

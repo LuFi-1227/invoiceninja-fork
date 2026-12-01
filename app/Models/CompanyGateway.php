@@ -165,6 +165,7 @@ class CompanyGateway extends BaseModel
         'c7a8e2f1b4d90635a3f8e1c9b2d4a6e0' => 330, //CHIP
         'ca3b3f7e4be811c96a8a1f4cafe2a97f' => 331, //Helcim
         '07e4d88e0bbf4ad1b7dfeb21434c76b7' => 332, //Asaas
+        '4d2e8f1a9c3b47e6a5d019f8e2c7b3a1' => 333, //Banco Inter
     ];
 
     protected $touches = [];

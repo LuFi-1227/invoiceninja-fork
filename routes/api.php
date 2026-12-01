@@ -429,6 +429,12 @@ Route::group(['middleware' => ['throttle:api', 'token_auth', 'valid_json','local
     Route::get('cashbook', [\App\Http\Controllers\CashbookController::class, 'index'])->name('cashbook.index');
     Route::post('cashbook/sync_asaas', [\App\Http\Controllers\CashbookController::class, 'syncAsaas'])->name('cashbook.sync_asaas');
     Route::post('cashbook/sync_asaas_categories', [\App\Http\Controllers\CashbookController::class, 'syncAsaasCategories'])->name('cashbook.sync_asaas_categories');
+    Route::post('cashbook/sync_inter', [\App\Http\Controllers\CashbookController::class, 'syncInter'])->name('cashbook.sync_inter');
+
+    Route::post('inter/upload_certificates', [\App\Http\Controllers\InterController::class, 'uploadCertificates'])->name('inter.upload_certificates');
+    Route::post('inter/test_connection', [\App\Http\Controllers\InterController::class, 'testConnection'])->name('inter.test_connection');
+    Route::post('inter/register_webhook', [\App\Http\Controllers\InterController::class, 'registerWebhook'])->name('inter.register_webhook');
+    Route::post('inter/sync_cashbook', [\App\Http\Controllers\InterController::class, 'syncCashbook'])->name('inter.sync_cashbook');
     Route::get('cashbook/export', [\App\Http\Controllers\CashbookController::class, 'export'])->name('cashbook.export');
     Route::post('cashbook/auto_categorize', [\App\Http\Controllers\CashbookController::class, 'autoCategorize'])->name('cashbook.auto_categorize');
     Route::put('cashbook/transactions/{type}/{id}/categorize', [\App\Http\Controllers\CashbookController::class, 'categorizeTransaction'])

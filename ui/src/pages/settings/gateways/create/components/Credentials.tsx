@@ -28,6 +28,7 @@ import { useResolveConfigValue } from '$app/pages/settings/gateways/create/hooks
 import { formatLabel } from '../helpers/format-label';
 import { useResolveInputField } from '../hooks/useResolveInputField';
 import { Asaas } from './gateways/Asaas';
+import { Inter } from './gateways/Inter';
 import { GoCardlessOAuth2 } from './gateways/GoCardlessOAuth2';
 import { PayPalPPCP } from './gateways/PayPalPPCP';
 import { Payware } from './gateways/Payware';
@@ -67,8 +68,16 @@ export function Credentials(props: Props) {
   const SQUARE = '65faab2ab6e3223dbe848b1686490baz';
   const PAYWARE = 'b0a6294fca4488c2bab58f3e11e3c623';
   const ASAAS = '07e4d88e0bbf4ad1b7dfeb21434c76b7';
+  const INTER = '4d2e8f1a9c3b47e6a5d019f8e2c7b3a1';
 
-  const hostedGateways = [STRIPE_CONNECT, WEPAY, PAYPAL_PPCP, PAYWARE, ASAAS];
+  const hostedGateways = [
+    STRIPE_CONNECT,
+    WEPAY,
+    PAYPAL_PPCP,
+    PAYWARE,
+    ASAAS,
+    INTER,
+  ];
 
   if (
     isHosted() &&
@@ -153,6 +162,16 @@ export function Credentials(props: Props) {
 
       {props.gateway && props.gateway.key === ASAAS && (
         <Asaas
+          gateway={props.gateway}
+          companyGateway={props.companyGateway}
+          setCompanyGateway={props.setCompanyGateway}
+          errors={props.errors}
+          isGatewaySaved={props.isGatewaySaved}
+        />
+      )}
+
+      {props.gateway && props.gateway.key === INTER && (
+        <Inter
           gateway={props.gateway}
           companyGateway={props.companyGateway}
           setCompanyGateway={props.setCompanyGateway}

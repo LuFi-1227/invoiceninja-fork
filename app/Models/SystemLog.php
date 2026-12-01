@@ -185,6 +185,8 @@ class SystemLog extends Model
 
     public const TYPE_ASAAS = 332;
 
+    public const TYPE_INTER = 333;
+
     public const TYPE_QUOTA_EXCEEDED = 400;
 
     public const TYPE_UPSTREAM_FAILURE = 401;
@@ -359,6 +361,8 @@ class SystemLog extends Model
                 return "Helcim";
             case self::TYPE_ASAAS:
                 return "Asaas";
+            case self::TYPE_INTER:
+                return "Banco Inter";
             default:
                 return 'undefined';
         }
