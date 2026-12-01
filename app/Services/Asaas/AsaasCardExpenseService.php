@@ -62,11 +62,21 @@ class AsaasCardExpenseService
         'ASAAS_PREPAID_CARD_REQUEST_FEE',     // Tarifa de solicitação de cartão pré-pago
     ];
 
+    /** Account outflow types (Pix/TED transfers sent, bill payments) */
+    public const OUTFLOW_TYPES = [
+        'TRANSFER',
+        'PIX_TRANSACTION_DEBIT',
+        'BILL_PAYMENT',
+    ];
+
     /** All default expense types synchronized */
     public const DEFAULT_EXPENSE_TYPES = [
         'ASAAS_CARD_TRANSACTION',
         'ASAAS_CARD_TRANSACTION_FEE',
         'ASAAS_CARD_RECHARGE_FEE',
+        'TRANSFER',
+        'PIX_TRANSACTION_DEBIT',
+        'BILL_PAYMENT',
         'PAYMENT_FEE',
         'PAYMENT_MESSAGING_NOTIFICATION_FEE',
         'PAYMENT_SMS_NOTIFICATION_FEE',
@@ -300,8 +310,9 @@ class AsaasCardExpenseService
                 }
 
                 $rawValue = (float) ($item['value'] ?? 0);
-                // In Asaas, debit card expenses and fees are negative (outflow)
-                if ($rawValue == 0) {
+                // In Asaas, expenses, transfers out, bill payments, and fees are negative (outflow).
+                // Positive TRANSFER values are incoming credits handled by AsaasIncomeService.
+                if ($rawValue >= 0) {
                     continue;
                 }
 
@@ -379,6 +390,8 @@ class AsaasCardExpenseService
                         'PAYMENT_DUNNING_REQUEST_FEE' => 'Taxa de negativação Serasa (Asaas)',
                         'PAYMENT_DUNNING_RECEIVED_FEE' => 'Taxa de recuperação Serasa (Asaas)',
                         'MONTHLY_FEE' => 'Mensalidade da conta Asaas',
+                        'TRANSFER', 'PIX_TRANSACTION_DEBIT' => 'Transferência / Pix enviado (Asaas)',
+                        'BILL_PAYMENT' => 'Pagamento de conta (Asaas)',
                         default => $isFee ? 'Tarifa interna Asaas' : 'Compra Cartão Débito Asaas',
                     };
                 }
@@ -388,6 +401,7 @@ class AsaasCardExpenseService
                 }
 
                 $selectedCategory = $isFee ? $feeCategory : $category;
+                $isOutflowTransfer = in_array($itemType, self::OUTFLOW_TYPES, true);
 
                 try {
                     $expense = ExpenseFactory::create($this->company->id, $user->id);
@@ -395,7 +409,7 @@ class AsaasCardExpenseService
                     $expense->currency_id = $currencyId;
                     $expense->date = $date;
                     $expense->payment_date = $date;
-                    $expense->payment_type_id = PaymentType::DEBIT; // 3 = Debit
+                    $expense->payment_type_id = $isOutflowTransfer ? PaymentType::BANK_TRANSFER : PaymentType::DEBIT;
                     $expense->category_id = $selectedCategory ? $selectedCategory->id : null;
                     $expense->vendor_id = $vendorId;
                     $expense->client_id = $clientId;
@@ -458,7 +472,13 @@ class AsaasCardExpenseService
 
         $desc = trim($description);
         if (empty($desc)) {
-            return 'Cartão Asaas';
+            return in_array($type, self::OUTFLOW_TYPES, true) ? 'Asaas' : 'Cartão Asaas';
+        }
+
+        if (in_array($type, ['TRANSFER', 'PIX_TRANSACTION_DEBIT'], true)) {
+            if (preg_match('/\bpara\s+(.+)$/iu', $desc, $matches)) {
+                return trim($matches[1]);
+            }
         }
 
         // Patterns:
