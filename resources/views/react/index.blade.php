@@ -28,7 +28,7 @@
     <link rel="shortcut icon" href="/favicon.ico?v=gestoremio" />
     <link rel="apple-touch-icon" href="/logo180.png?v=gestoremio" />
     <link rel="manifest" href="/manifest.json" />
-    <script type="module" crossorigin src="/bundle.Bq5nGT6M.js"></script>
+    <script type="module" crossorigin src="/bundle.C9E4dsth.js"></script>
     <link rel="modulepreload" crossorigin href="/rolldown-runtime-CNC7AqOf.js">
     <link rel="modulepreload" crossorigin href="/react-Augu_vA3.js">
     <link rel="modulepreload" crossorigin href="/jsx-runtime-CTknu7_t.js">
@@ -65,22 +65,23 @@
     <link rel="modulepreload" crossorigin href="/trash-2-Cy2IbCBU.js">
     <link rel="modulepreload" crossorigin href="/Divider-D0vqX1rh.js">
     <link rel="modulepreload" crossorigin href="/v4-DDdyfk2q.js">
+    <link rel="modulepreload" crossorigin href="/cpf-cnpj-C3z9Obl7.js">
     <link rel="modulepreload" crossorigin href="/pro-plan-CjVcl2yi.js">
     <link rel="modulepreload" crossorigin href="/ArrowRight-C7Q_jF_C.js">
-    <link rel="modulepreload" crossorigin href="/CustomField-Xm5-_Utb.js">
+    <link rel="modulepreload" crossorigin href="/CustomField-D4K--XL0.js">
     <link rel="modulepreload" crossorigin href="/Badge-DHYWwJnL.js">
     <link rel="modulepreload" crossorigin href="/EntityStatus-DDO1QEZX.js">
     <link rel="modulepreload" crossorigin href="/TagPillSelector-kHB00Ozt.js">
     <link rel="modulepreload" crossorigin href="/formik.esm-CePb9Lj6.js">
-    <link rel="modulepreload" crossorigin href="/useFormatNumber-BOlmQBSa.js">
+    <link rel="modulepreload" crossorigin href="/useFormatNumber-Lh7iL8kN.js">
     <link rel="modulepreload" crossorigin href="/Tooltip-_gQMHPkI.js">
     <link rel="modulepreload" crossorigin href="/useEntityAssigned-CiY8ucSj.js">
     <link rel="modulepreload" crossorigin href="/useDisableNavigation-DmgSGRb-.js">
     <link rel="modulepreload" crossorigin href="/DynamicLink-BgRhhegG.js">
-    <link rel="modulepreload" crossorigin href="/useFormatCustomFieldValue-Xu5R09gS.js">
+    <link rel="modulepreload" crossorigin href="/useFormatCustomFieldValue-CWJ-3TxG.js">
     <link rel="modulepreload" crossorigin href="/html-string-Dldygqzb.js">
     <link rel="modulepreload" crossorigin href="/products-DOC3ybfK.js">
-    <link rel="modulepreload" crossorigin href="/hooks-BnYSjEui.js">
+    <link rel="modulepreload" crossorigin href="/hooks-B_wP2CzT.js">
     <link rel="modulepreload" crossorigin href="/dist-Dg3gyr1N.js">
     <link rel="modulepreload" crossorigin href="/dnd.esm-C6AK0dm2.js">
     <link rel="modulepreload" crossorigin href="/useClientResolver-CgU2LGCO.js">
@@ -88,7 +89,7 @@
     <link rel="modulepreload" crossorigin href="/StatusColorTheme-DzlIGvI-.js">
     <link rel="modulepreload" crossorigin href="/inclusive-tax-DJzjh0WE.js">
     <link rel="modulepreload" crossorigin href="/index.esm-Dsc8b3Gr.js">
-    <link rel="modulepreload" crossorigin href="/invoice-sum-inclusive-qgfXEHQy.js">
+    <link rel="modulepreload" crossorigin href="/invoice-sum-inclusive-Bs54YbjI.js">
     <link rel="modulepreload" crossorigin href="/arrow-right-ClmFlFhB.js">
     <link rel="modulepreload" crossorigin href="/check-DqSWH6ix.js">
     <link rel="modulepreload" crossorigin href="/upload-DuH-vPQN.js">
@@ -98,7 +99,7 @@
     <link rel="modulepreload" crossorigin href="/CurrencySelector-D7_YvplN.js">
     <link rel="modulepreload" crossorigin href="/group-settings-C--ElzhB.js">
     <link rel="modulepreload" crossorigin href="/TabGroup-p4cW6UJ0.js">
-    <link rel="modulepreload" crossorigin href="/ClientSelector-6drkSw2Z.js">
+    <link rel="modulepreload" crossorigin href="/ClientSelector-CZS4XZCm.js">
     <link rel="modulepreload" crossorigin href="/Container-D7N4lJjR.js">
     <link rel="modulepreload" crossorigin href="/hooks-Cb01FBtU.js">
     <link rel="modulepreload" crossorigin href="/company-gateways-Bni9WkAn.js">
@@ -110,11 +111,11 @@
     <link rel="modulepreload" crossorigin href="/index.esm-6h_MR5As.js">
     <link rel="modulepreload" crossorigin href="/dist-DjTFJC24.js">
     <link rel="modulepreload" crossorigin href="/MarkdownEditor-DJx4TYir.js">
-    <link rel="modulepreload" crossorigin href="/VendorSelector-BphbgzJU.js">
+    <link rel="modulepreload" crossorigin href="/VendorSelector-CLRIBeC4.js">
     <link rel="modulepreload" crossorigin href="/SettingsLabel-C16Vtgbl.js">
     <link rel="modulepreload" crossorigin href="/quickbooks-B6S_1x85.js">
     <link rel="modulepreload" crossorigin href="/CreditCard-CVC20DpD.js">
-    <link rel="modulepreload" crossorigin href="/open-client-portal-Dk4f9HBj.js">
+    <link rel="modulepreload" crossorigin href="/open-client-portal-DXDBD5uw.js">
     <link rel="modulepreload" crossorigin href="/docuninja-DptzI9nI.js">
     <link rel="modulepreload" crossorigin href="/Search-Dw05Zl33.js">
     <link rel="modulepreload" crossorigin href="/utc-Vb5zyARk.js">
@@ -132,7 +133,7 @@
     <link rel="modulepreload" crossorigin href="/Invoice-x_MfXYXV.js">
     <link rel="modulepreload" crossorigin href="/useDateTime-Ds1gdbfk.js">
     <link rel="modulepreload" crossorigin href="/useGetSetting-DMNg08AE.js">
-    <link rel="modulepreload" crossorigin href="/hooks-BF6J2WA7.js">
+    <link rel="modulepreload" crossorigin href="/hooks-BGfAXZZY.js">
     <link rel="modulepreload" crossorigin href="/useTitle-BNGEDaN5.js">
     <link rel="modulepreload" crossorigin href="/Tabs-B5Kfc0A3.js">
     <link rel="modulepreload" crossorigin href="/ValidationAlert-DtBOgWAw.js">
@@ -145,14 +146,14 @@
     <link rel="modulepreload" crossorigin href="/TaxDataModal-Di42B1hJ.js">
     <link rel="modulepreload" crossorigin href="/GridDotsVertical-mjBswrUX.js">
     <link rel="modulepreload" crossorigin href="/projects-7egeC_72.js">
-    <link rel="modulepreload" crossorigin href="/ProjectSelector-CJ1fiNlF.js">
+    <link rel="modulepreload" crossorigin href="/ProjectSelector-BMZ0BSI0.js">
     <link rel="modulepreload" crossorigin href="/relativeTime-CCBsD5LK.js">
     <link rel="modulepreload" crossorigin href="/useStop-CRBXC0iK.js">
     <link rel="modulepreload" crossorigin href="/frequency-DGZXu__Z.js">
     <link rel="modulepreload" crossorigin href="/payment-type-BBkngcyQ.js">
     <link rel="modulepreload" crossorigin href="/PurchaseOrderStatus-EaNLi1Ed.js">
-    <link rel="modulepreload" crossorigin href="/CopyToClipBoardIconOnly-CDlHyY9n.js">
-    <link rel="modulepreload" crossorigin href="/useNumericFormatter-fHM-XAUg.js">
+    <link rel="modulepreload" crossorigin href="/CopyToClipBoardIconOnly-Dfax_Sdl.js">
+    <link rel="modulepreload" crossorigin href="/useNumericFormatter-BYuURxRo.js">
     <link rel="modulepreload" crossorigin href="/Variable-CE2c5r2J.js">
     <link rel="modulepreload" crossorigin href="/index.esm-D0e26ydA.js">
     <link rel="modulepreload" crossorigin href="/users-CUGXcDvZ.js">
@@ -160,7 +161,7 @@
     <link rel="modulepreload" crossorigin href="/dist-ItKxkH-G.js">
     <link rel="modulepreload" crossorigin href="/editor.api-D67F9Akq.js">
     <link rel="modulepreload" crossorigin href="/monaco.contribution-GvmOpcHO.js">
-    <link rel="modulepreload" crossorigin href="/src-BaD8dzS7.js">
+    <link rel="modulepreload" crossorigin href="/src-koh31vL7.js">
     <link rel="stylesheet" crossorigin href="/forms-CZOhJl4e.css">
     <link rel="stylesheet" crossorigin href="/editor-BjLDz43t.css">
     <link rel="stylesheet" crossorigin href="/src-CUNBXIkS.css">

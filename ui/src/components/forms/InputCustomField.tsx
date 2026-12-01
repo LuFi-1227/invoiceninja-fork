@@ -10,28 +10,13 @@
 
 import { useEffect, useState } from 'react';
 import { useColorScheme } from '$app/common/colors';
+import {
+  formatCpfCnpj,
+  isCpfCnpjCustomField,
+} from '$app/common/helpers/cpf-cnpj';
 import { AvailableTypes } from '$app/pages/settings/custom-fields/components';
 import { InputField, SelectField } from '.';
 import Toggle from './Toggle';
-
-function formatCpfCnpj(value: string): string {
-  const digits = String(value ?? '')
-    .replace(/\D/g, '')
-    .slice(0, 14);
-
-  if (digits.length <= 11) {
-    return digits
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-  }
-
-  return digits
-    .replace(/(\d{2})(\d)/, '$1.$2')
-    .replace(/(\d{3})(\d)/, '$1.$2')
-    .replace(/(\d{3})(\d)/, '$1.$2')
-    .replace(/(\d{4})(\d{1,2})$/, '$1-$2');
-}
 
 export interface Props {
   defaultValue: any;
@@ -48,7 +33,7 @@ export function InputCustomField(props: Props) {
   const fieldLabel = props.value.includes('|')
     ? props.value.split('|')[0]
     : props.value;
-  const isCpfCnpj = /cpf|cnpj/i.test(fieldLabel);
+  const isCpfCnpj = isCpfCnpjCustomField(fieldLabel);
 
   useEffect(() => {
     const [, fieldType] = props.value.includes('|')

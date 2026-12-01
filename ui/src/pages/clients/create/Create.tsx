@@ -14,6 +14,10 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useNavigate, useSearchParams } from 'react-router-dom';
 import { endpoint } from '$app/common/helpers';
+import {
+  showInvalidCpfCnpjAlert,
+  validateClientCpfCnpj,
+} from '$app/common/helpers/cpf-cnpj';
 import { request } from '$app/common/helpers/request';
 import { route } from '$app/common/helpers/route';
 import { toast } from '$app/common/helpers/toast/toast';
@@ -111,6 +115,16 @@ export default function Create() {
       return onSave;
     }
 
+    if (!(await validateClientCpfCnpj(client, company))) {
+      setErrors({
+        message: 'O CPF/CNPJ informado é inválido.',
+        errors: { custom_value1: ['O CPF/CNPJ informado é inválido.'] },
+      });
+      toast.dismiss();
+
+      return;
+    }
+
     if (company?.custom_fields?.client1 && !client?.custom_value1) {
       setErrors({
         message: t('field_is_required'),
@@ -137,6 +151,11 @@ export default function Create() {
         if (error.response?.status === 422) {
           setErrors(error.response.data);
           toast.dismiss();
+
+          const cpfError = error.response.data?.errors?.custom_value1?.[0];
+          if (cpfError) {
+            void showInvalidCpfCnpjAlert(cpfError);
+          }
         }
       })
       .finally(() => setIsFormBusy(false));

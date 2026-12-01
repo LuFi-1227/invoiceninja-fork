@@ -14,6 +14,7 @@ namespace App\Http\Requests\Client;
 
 use App\Http\Requests\Request;
 use App\Models\Client;
+use App\Rules\ValidCpfCnpj;
 use App\Utils\Traits\MakesHash;
 use Illuminate\Validation\Rule;
 use App\DataMapper\CompanySettings;
@@ -85,11 +86,18 @@ class UpdateClientRequest extends Request
         ];
 
 
-        $rules['custom_value1'] = ['bail','nullable','sometimes',function ($attribute, $value, $fail) {
-            if (is_array($value)) {
-                $fail("The $attribute must not be an array.");
-            }
-        }];
+        $isCpfCnpjField = (bool) preg_match('/cpf|cnpj/i', (string) data_get($user->company()->custom_fields, 'client1'));
+        $rules['custom_value1'] = [
+            'bail',
+            'nullable',
+            'sometimes',
+            function ($attribute, $value, $fail) {
+                if (is_array($value)) {
+                    $fail("The $attribute must not be an array.");
+                }
+            },
+            ...($isCpfCnpjField ? [new ValidCpfCnpj()] : []),
+        ];
         $rules['custom_value2'] = ['bail','nullable','sometimes',function ($attribute, $value, $fail) {
             if (is_array($value)) {
                 $fail("The $attribute must not be an array.");

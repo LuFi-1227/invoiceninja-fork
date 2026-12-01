@@ -19,6 +19,7 @@ use App\Http\ValidationRules\Ninja\CanStoreClientsRule;
 use App\Http\ValidationRules\ValidClientGroupSettingsRule;
 use App\Models\Client;
 use App\Models\GroupSetting;
+use App\Rules\ValidCpfCnpj;
 use App\Utils\Traits\MakesHash;
 use Illuminate\Validation\Rule;
 
@@ -85,13 +86,19 @@ class StoreClientRequest extends Request
         $rules['country_id'] = 'integer|nullable|exists:countries,id';
         $rules['group_settings_id'] = ['bail','nullable','sometimes', Rule::exists('group_settings', 'id')->where('company_id', $user->company()->id)];
         
-        $rules['custom_value1'] = ['bail', Rule::requiredIf(function () use ($user) {
-            return ! empty(data_get($user->company()->custom_fields, 'client1'));
-        }), function ($attribute, $value, $fail) {
-            if (is_array($value)) {
-                $fail("The $attribute must not be an array.");
-            }
-        }];
+        $isCpfCnpjField = (bool) preg_match('/cpf|cnpj/i', (string) data_get($user->company()->custom_fields, 'client1'));
+        $rules['custom_value1'] = [
+            'bail',
+            Rule::requiredIf(function () use ($user) {
+                return ! empty(data_get($user->company()->custom_fields, 'client1'));
+            }),
+            function ($attribute, $value, $fail) {
+                if (is_array($value)) {
+                    $fail("The $attribute must not be an array.");
+                }
+            },
+            ...($isCpfCnpjField ? [new ValidCpfCnpj()] : []),
+        ];
         $rules['custom_value2'] = ['bail','nullable','sometimes',function ($attribute, $value, $fail) {
             if (is_array($value)) {
                 $fail("The $attribute must not be an array.");

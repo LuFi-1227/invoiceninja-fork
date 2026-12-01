@@ -14,10 +14,15 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useNavigate, useParams } from 'react-router-dom';
 import { endpoint } from '$app/common/helpers';
+import {
+  showInvalidCpfCnpjAlert,
+  validateClientCpfCnpj,
+} from '$app/common/helpers/cpf-cnpj';
 import { request } from '$app/common/helpers/request';
 import { route } from '$app/common/helpers/route';
 import { toast } from '$app/common/helpers/toast/toast';
 import { useHasPermission } from '$app/common/hooks/permissions/useHasPermission';
+import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { useEntityAssigned } from '$app/common/hooks/useEntityAssigned';
 import { $refetch } from '$app/common/hooks/useRefetch';
 import { useTitle } from '$app/common/hooks/useTitle';
@@ -50,6 +55,7 @@ export default function Client() {
   const navigate = useNavigate();
   const hasPermission = useHasPermission();
   const entityAssigned = useEntityAssigned();
+  const company = useCurrentCompany();
 
   const [isPurgeOrMergeActionCalled, setIsPurgeOrMergeActionCalled] =
     useState<boolean>(false);
@@ -113,6 +119,14 @@ export default function Client() {
       return;
     }
 
+    if (!(await validateClientCpfCnpj(client, company))) {
+      setErrors({
+        message: 'O CPF/CNPJ informado é inválido.',
+        errors: { custom_value1: ['O CPF/CNPJ informado é inválido.'] },
+      });
+      return;
+    }
+
     toast.processing();
     setIsFormBusy(true);
 
@@ -133,6 +147,11 @@ export default function Client() {
         if (error.response?.status === 422) {
           toast.dismiss();
           setErrors(error.response.data);
+
+          const cpfError = error.response.data?.errors?.custom_value1?.[0];
+          if (cpfError) {
+            void showInvalidCpfCnpjAlert(cpfError);
+          }
         }
       })
       .finally(() => setIsFormBusy(false));

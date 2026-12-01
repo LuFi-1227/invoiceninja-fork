@@ -14,11 +14,16 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { endpoint } from '$app/common/helpers';
 import {
+  showInvalidCpfCnpjAlert,
+  validateClientCpfCnpj,
+} from '$app/common/helpers/cpf-cnpj';
+import {
   isUniquePaymentTerm,
   shouldPaymentTermBeVisible,
 } from '$app/common/helpers/payment-terms/payment-term-filters';
 import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
+import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { $refetch } from '$app/common/hooks/useRefetch';
 import { Client } from '$app/common/interfaces/client';
 import { ClientContact } from '$app/common/interfaces/client-contact';
@@ -49,6 +54,7 @@ export function ClientCreate({
   onClientCreated,
 }: Props) {
   const [t] = useTranslation();
+  const company = useCurrentCompany();
   const [client, setClient] = useState<Client | undefined>();
   const [errors, setErrors] = useState<ValidationBag>();
   const [contacts, setContacts] = useState<Partial<ClientContact>[]>([
@@ -124,10 +130,20 @@ export function ClientCreate({
     ]);
   };
 
-  const onSave = () => {
+  const onSave = async () => {
     set(client as Client, 'contacts', contacts);
     toast.processing();
     setErrors(undefined);
+
+    if (!(await validateClientCpfCnpj(client, company))) {
+      setErrors({
+        message: 'O CPF/CNPJ informado é inválido.',
+        errors: { custom_value1: ['O CPF/CNPJ informado é inválido.'] },
+      });
+      toast.dismiss();
+
+      return;
+    }
 
     if (
       !(
@@ -167,6 +183,11 @@ export function ClientCreate({
         if (error.response?.status === 422) {
           setErrors(error.response.data);
           toast.dismiss();
+
+          const cpfError = error.response.data?.errors?.custom_value1?.[0];
+          if (cpfError) {
+            void showInvalidCpfCnpjAlert(cpfError);
+          }
         }
       });
   };
