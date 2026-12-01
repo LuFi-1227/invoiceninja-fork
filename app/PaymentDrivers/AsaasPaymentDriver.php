@@ -287,11 +287,39 @@ class AsaasPaymentDriver extends BaseDriver
                 } else {
                     $billingType = $paymentData['billingType'] ?? 'BOLETO';
                     $paymentTypeName = $billingType === 'PIX' ? PaymentType::BANK_TRANSFER : PaymentType::BANK_TRANSFER;
+                    $paidAmount = (float) ($paymentData['value'] ?? $paymentHash->data->amount_with_fee);
+
+                    // If the invoice had a discount that expired after the due date and Asaas
+                    // charged the full undiscounted value, clear the expired discount so the
+                    // payment settles the invoice without creating an overpayment credit.
+                    $dueDate = $invoice->due_date
+                        ? \Illuminate\Support\Carbon::parse($invoice->due_date)->format('Y-m-d')
+                        : null;
+                    $paymentDate = !empty($paymentData['paymentDate'])
+                        ? \Illuminate\Support\Carbon::parse($paymentData['paymentDate'])->format('Y-m-d')
+                        : now()->format('Y-m-d');
+
+                    if ((float) $invoice->discount > 0 && $dueDate !== null && $paymentDate > $dueDate && $paidAmount > (float) $invoice->balance) {
+                        $invoice->discount = 0;
+                        $invoice = $invoice->calc()->getInvoice();
+                        $invoice->saveQuietly();
+
+                        $hashInvoices = $hashData['invoices'] ?? [];
+                        if (!empty($hashInvoices[0])) {
+                            $invoiceRow = (array) $hashInvoices[0];
+                            $invoiceRow['amount'] = (float) $invoice->balance;
+                            $hashInvoices[0] = $invoiceRow;
+                            $hashData['invoices'] = $hashInvoices;
+                        }
+                        $hashData['amount_with_fee'] = $paidAmount;
+                        $paymentHash->data = $hashData;
+                        $paymentHash->save();
+                    }
 
                     $pRecord = [
                         'payment_method' => GatewayType::BANK_TRANSFER,
                         'payment_type' => $paymentTypeName,
-                        'amount' => (float) ($paymentData['value'] ?? $paymentHash->data->amount_with_fee),
+                        'amount' => $paidAmount,
                         'gateway_type_id' => GatewayType::BANK_TRANSFER,
                         'transaction_reference' => $transactionId,
                     ];

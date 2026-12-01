@@ -13,6 +13,8 @@
 namespace App\PaymentDrivers\Asaas;
 
 use App\Models\Client;
+use App\Models\Invoice;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -376,6 +378,47 @@ class AsaasApi
         }
 
         return (array) $response->json();
+    }
+
+    /**
+     * Build the Asaas `value` and `discount` fields for an invoice charge.
+     *
+     * Any invoice discount is valid from the creation date up to and including
+     * the due date (`dueDateLimitDays = 0`). After the due date, the full
+     * undiscounted value is charged.
+     */
+    public static function buildPaymentAmountAndDiscount(?Invoice $invoice, float $payableAmount, int $precision = 2): array
+    {
+        $payableAmount = round($payableAmount, $precision);
+
+        if (! $invoice) {
+            return ['value' => $payableAmount];
+        }
+
+        $discountAmount = round((float) $invoice->calc()->getTotalDiscount(), $precision);
+
+        if ($discountAmount <= 0) {
+            return ['value' => $payableAmount];
+        }
+
+        $fullValue = round($payableAmount + $discountAmount, $precision);
+        $today = now()->format('Y-m-d');
+        $dueDate = $invoice->due_date
+            ? Carbon::parse($invoice->due_date)->format('Y-m-d')
+            : null;
+
+        if ($dueDate !== null && $today > $dueDate) {
+            return ['value' => $fullValue];
+        }
+
+        return [
+            'value' => $fullValue,
+            'discount' => [
+                'value' => $discountAmount,
+                'dueDateLimitDays' => 0,
+                'type' => 'FIXED',
+            ],
+        ];
     }
 
     /**

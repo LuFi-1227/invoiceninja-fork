@@ -130,15 +130,19 @@ class BankTransfer implements MethodInterface, LivewireMethodInterface
                     $asaasPayment = $existing;
                     $paymentId = $asaasPayment['id'];
                 } else {
-                    $paymentPayload = [
+                    $amountAndDiscount = AsaasApi::buildPaymentAmountAndDiscount(
+                        $firstInvoice,
+                        (float) $data['amount']
+                    );
+
+                    $paymentPayload = array_merge([
                         'customer' => $customerId,
                         'billingType' => 'BOLETO', // Generates Boleto with embedded Pix
-                        'value' => (float) $data['amount'],
                         'dueDate' => $dueDate,
                         'description' => $description,
                         'externalReference' => $this->driver->payment_hash->hash,
                         'postalService' => false,
-                    ];
+                    ], $amountAndDiscount);
 
                     $asaasPayment = $api->createPayment($paymentPayload);
                     $paymentId = $asaasPayment['id'];

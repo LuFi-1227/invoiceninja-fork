@@ -478,15 +478,20 @@ class AsaasBoletoService
             $payment = $api->findPendingPayment($customerId, $description, $hash->hash);
 
             if (! $payment || empty($payment['id'])) {
-                $payload = [
+                $amountAndDiscount = AsaasApi::buildPaymentAmountAndDiscount(
+                    $this->invoice,
+                    (float) $hash->data->amount_with_fee,
+                    $this->precision()
+                );
+
+                $payload = array_merge([
                     'customer' => $customerId,
                     'billingType' => $billingType,
-                    'value' => (float) $hash->data->amount_with_fee,
                     'dueDate' => $dueDate,
                     'description' => $description,
                     'externalReference' => $hash->hash,
                     'postalService' => false,
-                ];
+                ], $amountAndDiscount);
 
                 try {
                     $payment = $api->createPayment($payload);
