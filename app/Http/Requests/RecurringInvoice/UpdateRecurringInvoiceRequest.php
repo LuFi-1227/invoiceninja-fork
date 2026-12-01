@@ -77,6 +77,8 @@ class UpdateRecurringInvoiceRequest extends Request
 
         $rules['location_id'] = ['nullable', 'sometimes','bail', Rule::exists('locations', 'id')->where('company_id', $user->company()->id)->where('client_id', $this->recurring_invoice->client_id)];
 
+        $rules = $this->cashbookCategoryRules($rules, $user->company()->id);
+
         return $this->globalRules($rules);
     }
 

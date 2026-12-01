@@ -106,6 +106,8 @@ class UpdateInvoiceRequest extends Request
             },
         ];
 
+        $rules = $this->cashbookCategoryRules($rules, $user->company()->id);
+
         return $this->globalRules($rules);
     }
 

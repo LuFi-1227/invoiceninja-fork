@@ -65,6 +65,7 @@ class UpdateExpenseRequest extends Request
         $rules['file'] = 'bail|sometimes|array';
         $rules['file.*'] = $this->fileValidation();
 
+        $rules = $this->cashbookCategoryRules($rules, $user->company()->id);
         $rules = $this->globalRules($rules);
 
         $rules['invoice_id'] = 'bail|sometimes|nullable|exists:invoices,id,company_id,' . $user->company()->id;

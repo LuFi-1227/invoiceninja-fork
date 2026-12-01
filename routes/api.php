@@ -428,7 +428,23 @@ Route::group(['middleware' => ['throttle:api', 'token_auth', 'valid_json','local
     Route::post('reports/vendors', VendorReportController::class)->middleware('throttle:20,1');
     Route::get('cashbook', [\App\Http\Controllers\CashbookController::class, 'index'])->name('cashbook.index');
     Route::post('cashbook/sync_asaas', [\App\Http\Controllers\CashbookController::class, 'syncAsaas'])->name('cashbook.sync_asaas');
+    Route::post('cashbook/sync_asaas_categories', [\App\Http\Controllers\CashbookController::class, 'syncAsaasCategories'])->name('cashbook.sync_asaas_categories');
     Route::get('cashbook/export', [\App\Http\Controllers\CashbookController::class, 'export'])->name('cashbook.export');
+    Route::post('cashbook/auto_categorize', [\App\Http\Controllers\CashbookController::class, 'autoCategorize'])->name('cashbook.auto_categorize');
+    Route::put('cashbook/transactions/{type}/{id}/categorize', [\App\Http\Controllers\CashbookController::class, 'categorizeTransaction'])
+        ->whereIn('type', ['income', 'expense'])
+        ->whereNumber('id')
+        ->name('cashbook.transactions.categorize');
+    Route::post('cashbook/transactions/bulk_categorize', [\App\Http\Controllers\CashbookController::class, 'bulkCategorize'])
+        ->name('cashbook.transactions.bulk_categorize');
+
+    Route::get('cashbook/categories', [\App\Http\Controllers\CashbookCategoryController::class, 'index'])->name('cashbook.categories.index');
+    Route::post('cashbook/categories', [\App\Http\Controllers\CashbookCategoryController::class, 'store'])->name('cashbook.categories.store');
+    Route::put('cashbook/categories/{id}', [\App\Http\Controllers\CashbookCategoryController::class, 'update'])->whereNumber('id')->name('cashbook.categories.update');
+    Route::delete('cashbook/categories/{id}', [\App\Http\Controllers\CashbookCategoryController::class, 'destroy'])->whereNumber('id')->name('cashbook.categories.destroy');
+    Route::post('cashbook/categories/{categoryId}/subcategories', [\App\Http\Controllers\CashbookCategoryController::class, 'storeSubcategory'])->whereNumber('categoryId')->name('cashbook.subcategories.store');
+    Route::put('cashbook/subcategories/{id}', [\App\Http\Controllers\CashbookCategoryController::class, 'updateSubcategory'])->whereNumber('id')->name('cashbook.subcategories.update');
+    Route::delete('cashbook/subcategories/{id}', [\App\Http\Controllers\CashbookCategoryController::class, 'destroySubcategory'])->whereNumber('id')->name('cashbook.subcategories.destroy');
     Route::post('reports/profitloss', ProfitAndLossController::class);
     Route::post('reports/ar_detail_report', ARDetailReportController::class);
     Route::post('reports/ar_summary_report', ARSummaryReportController::class);

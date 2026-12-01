@@ -90,6 +90,8 @@ class RecurringExpenseTransformer extends EntityTransformer
             'recurring_expense_currency_id' => '', //todo remove redundant in 5.0.25
             'currency_id' => (string) $recurring_expense->currency_id ?: '',
             'category_id' => $this->encodePrimaryKey($recurring_expense->category_id),
+            'cashbook_category_id' => $recurring_expense->cashbook_category_id ? (int) $recurring_expense->cashbook_category_id : null,
+            'cashbook_subcategory_id' => $recurring_expense->cashbook_subcategory_id ? (int) $recurring_expense->cashbook_subcategory_id : null,
             'payment_type_id' => (string) $recurring_expense->payment_type_id ?: '',
             'is_deleted' => (bool) $recurring_expense->is_deleted,
             'should_be_invoiced' => (bool) $recurring_expense->should_be_invoiced,

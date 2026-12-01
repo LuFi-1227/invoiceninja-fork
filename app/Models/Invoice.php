@@ -218,6 +218,8 @@ class Invoice extends BaseModel
         'vendor_id',
         'e_invoice',
         'location_id',
+        'cashbook_category_id',
+        'cashbook_subcategory_id',
     ];
 
     protected $casts = [

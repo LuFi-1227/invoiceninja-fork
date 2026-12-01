@@ -87,6 +87,8 @@ class StoreInvoiceRequest extends Request
         $rules['custom_surcharge4'] = ['sometimes', 'nullable', 'bail', 'numeric', 'max:99999999999999'];
         $rules['location_id'] = ['nullable', 'sometimes','bail', Rule::exists('locations', 'id')->where('company_id', $user->company()->id)->where('client_id', $this->client_id)];
 
+        $rules = $this->cashbookCategoryRules($rules, $user->company()->id);
+
         return $this->globalRules($rules);
     }
 

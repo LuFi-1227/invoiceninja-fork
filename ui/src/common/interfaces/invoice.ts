@@ -94,6 +94,8 @@ export interface Invoice {
   modified_invoice_id?: string;
   tags?: Tag[];
   invoice_tag_ids?: string[];
+  cashbook_category_id?: number | null;
+  cashbook_subcategory_id?: number | null;
   sync?: Sync;
 }
 

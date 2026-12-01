@@ -70,4 +70,6 @@ export interface RecurringExpense {
   next_send_date: string;
   tags?: Tag[];
   recurring_expense_tag_ids?: string[];
+  cashbook_category_id?: number | null;
+  cashbook_subcategory_id?: number | null;
 }

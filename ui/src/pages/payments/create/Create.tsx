@@ -40,6 +40,7 @@ import { NumberInputField } from '$app/components/forms/NumberInputField';
 import Toggle from '$app/components/forms/Toggle';
 import { InvoiceSelector } from '$app/components/invoices/InvoiceSelector';
 import { Default } from '$app/components/layouts/Default';
+import { CashbookCategorySelector } from '$app/components/cashbook/CashbookCategorySelector';
 import { paymentAtom } from '../common/atoms';
 import { useApplyInvoiceTableColumns } from '../common/hooks/useApplyInvoiceTableColumns';
 import { TableTotalFooter } from './components/TableTotalFooter';
@@ -614,6 +615,18 @@ export default function Create() {
               errorMessage={errors?.errors.private_notes}
             />
           </Element>
+
+          <CashbookCategorySelector
+            type="income"
+            categoryId={payment?.cashbook_category_id}
+            subcategoryId={payment?.cashbook_subcategory_id}
+            onChange={(catId, subId) => {
+              handleChange('cashbook_category_id', catId);
+              handleChange('cashbook_subcategory_id', subId);
+            }}
+            categoryError={errors?.errors.cashbook_category_id}
+            subcategoryError={errors?.errors.cashbook_subcategory_id}
+          />
 
           {company?.custom_fields?.payment1 && (
             <CustomField

@@ -58,6 +58,8 @@ class RecurringExpenseToExpenseFactory
         $expense->custom_value4 = $recurring_expense->custom_value4;
         $expense->transaction_id = null;
         $expense->category_id = $recurring_expense->category_id;
+        $expense->cashbook_category_id = $recurring_expense->cashbook_category_id ?? null;
+        $expense->cashbook_subcategory_id = $recurring_expense->cashbook_subcategory_id ?? null;
         $expense->payment_type_id = $recurring_expense->payment_type_id;
         $expense->project_id = $recurring_expense->project_id;
         $expense->invoice_documents = $recurring_expense->invoice_documents;

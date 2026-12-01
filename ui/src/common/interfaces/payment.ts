@@ -51,6 +51,8 @@ export interface Payment {
   client?: Client;
   tags?: Tag[];
   payment_tag_ids?: string[];
+  cashbook_category_id?: number | null;
+  cashbook_subcategory_id?: number | null;
 }
 
 export interface Paymentable {

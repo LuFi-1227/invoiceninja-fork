@@ -193,6 +193,8 @@ class InvoiceTransformer extends EntityTransformer
             'paid_to_date' => (float) $invoice->paid_to_date,
             'subscription_id' => $this->encodePrimaryKey($invoice->subscription_id),
             'auto_bill_enabled' => (bool) $invoice->auto_bill_enabled,
+            'cashbook_category_id' => $invoice->cashbook_category_id ? (int) $invoice->cashbook_category_id : null,
+            'cashbook_subcategory_id' => $invoice->cashbook_subcategory_id ? (int) $invoice->cashbook_subcategory_id : null,
             'tax_info' => $invoice->tax_data ?: new \stdClass(),
             'e_invoice' => $invoice->e_invoice ?: new \stdClass(),
             'backup' => $invoice->backup,

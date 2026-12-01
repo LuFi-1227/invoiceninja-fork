@@ -143,6 +143,8 @@ class RecurringInvoiceTransformer extends EntityTransformer
             'recurring_dates' => [],
             'auto_bill' => (string) $invoice->auto_bill,
             'auto_bill_enabled' => (bool) $invoice->auto_bill_enabled,
+            'cashbook_category_id' => $invoice->cashbook_category_id ? (int) $invoice->cashbook_category_id : null,
+            'cashbook_subcategory_id' => $invoice->cashbook_subcategory_id ? (int) $invoice->cashbook_subcategory_id : null,
             'due_date_days' => (string) $invoice->due_date_days ?: '',
             'paid_to_date' => (float) $invoice->paid_to_date,
             'subscription_id' => (string) $this->encodePrimaryKey($invoice->subscription_id),

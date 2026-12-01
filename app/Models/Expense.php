@@ -134,6 +134,8 @@ class Expense extends BaseModel
         'bank_id',
         'transaction_id',
         'category_id',
+        'cashbook_category_id',
+        'cashbook_subcategory_id',
         'tax_rate1',
         'tax_name1',
         'tax_rate2',
@@ -243,6 +245,16 @@ class Expense extends BaseModel
     public function company()
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function cashbookCategory(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(CashbookCategory::class, 'cashbook_category_id');
+    }
+
+    public function cashbookSubcategory(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(CashbookSubcategory::class, 'cashbook_subcategory_id');
     }
 
     public function invoice(): \Illuminate\Database\Eloquent\Relations\BelongsTo

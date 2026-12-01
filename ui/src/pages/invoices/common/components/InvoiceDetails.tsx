@@ -21,6 +21,7 @@ import { useColorScheme } from '$app/common/colors';
 import { PaymentTermsTooltip } from '$app/components/PaymentTermsTooltip';
 import { TagPillSelector } from '$app/components/tags/TagPillSelector';
 import { TAG_ENTITY_TYPES } from '$app/common/interfaces/tag';
+import { CashbookCategorySelector } from '$app/components/cashbook/CashbookCategorySelector';
 
 interface Props {
   invoice?: Invoice;
@@ -101,6 +102,18 @@ export function InvoiceDetails(props: Props) {
             errorMessage={props.errors?.errors.tags}
           />
         </Element>
+
+        <CashbookCategorySelector
+          type="income"
+          categoryId={invoice?.cashbook_category_id}
+          subcategoryId={invoice?.cashbook_subcategory_id}
+          onChange={(catId, subId) => {
+            handleChange('cashbook_category_id', catId);
+            handleChange('cashbook_subcategory_id', subId);
+          }}
+          categoryError={props.errors?.errors.cashbook_category_id}
+          subcategoryError={props.errors?.errors.cashbook_subcategory_id}
+        />
 
         {invoice && company?.custom_fields?.invoice1 && (
           <CustomField

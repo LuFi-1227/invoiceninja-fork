@@ -23,6 +23,7 @@ import { NumberInputField } from '$app/components/forms/NumberInputField';
 import { useColorScheme } from '$app/common/colors';
 import { TagPillSelector } from '$app/components/tags/TagPillSelector';
 import { TAG_ENTITY_TYPES } from '$app/common/interfaces/tag';
+import { CashbookCategorySelector } from '$app/components/cashbook/CashbookCategorySelector';
 
 interface Props {
   handleChange: ChangeHandler;
@@ -117,6 +118,18 @@ export function InvoiceDetails(props: Props) {
             errorMessage={props.errors?.errors.tags}
           />
         </Element>
+
+        <CashbookCategorySelector
+          type="income"
+          categoryId={recurringInvoice?.cashbook_category_id}
+          subcategoryId={recurringInvoice?.cashbook_subcategory_id}
+          onChange={(catId, subId) => {
+            handleChange('cashbook_category_id', catId);
+            handleChange('cashbook_subcategory_id', subId);
+          }}
+          categoryError={props.errors?.errors.cashbook_category_id}
+          subcategoryError={props.errors?.errors.cashbook_subcategory_id}
+        />
 
         {recurringInvoice && company?.custom_fields?.invoice1 && (
           <CustomField

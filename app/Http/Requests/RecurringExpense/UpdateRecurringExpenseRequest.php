@@ -64,6 +64,8 @@ class UpdateRecurringExpenseRequest extends Request
             $rules['client_id'] = 'bail|sometimes|integer|exists:clients,id,company_id,' . $user->company()->id;
         }
 
+        $rules = $this->cashbookCategoryRules($rules, $user->company()->id);
+
         return $this->globalRules($rules);
     }
 

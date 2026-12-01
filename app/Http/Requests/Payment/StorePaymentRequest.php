@@ -68,6 +68,8 @@ class StorePaymentRequest extends Request
         $rules['documents'] = 'bail|sometimes|array';
         $rules['documents.*'] = $this->fileValidation();
 
+        $rules = $this->cashbookCategoryRules($rules, $user->company()->id);
+
         return $this->globalRules($rules);
     }
 

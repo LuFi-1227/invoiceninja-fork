@@ -163,6 +163,8 @@ class Payment extends BaseModel
         'custom_value3',
         'custom_value4',
         'category_id',
+        'cashbook_category_id',
+        'cashbook_subcategory_id',
         'idempotency_key',
     ];
 
@@ -202,6 +204,16 @@ class Payment extends BaseModel
     public function company(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function cashbookCategory(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(CashbookCategory::class, 'cashbook_category_id');
+    }
+
+    public function cashbookSubcategory(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(CashbookSubcategory::class, 'cashbook_subcategory_id');
     }
 
     public function contact(): \Illuminate\Database\Eloquent\Relations\BelongsTo

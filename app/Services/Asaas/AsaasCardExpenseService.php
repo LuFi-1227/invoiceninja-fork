@@ -405,6 +405,14 @@ class AsaasCardExpenseService
                     $expense->private_notes = "Sincronizado via Asaas API (ID: {$txId}, Tipo: {$itemType}" . ($paymentId ? ", Cobrança: {$paymentId}" : '') . ")";
                     $expense->should_be_invoiced = false;
                     $expense->number = $this->getNextExpenseNumber($expense);
+                    try {
+                        $cbPair = app(\App\Services\Cashbook\CashbookCategoryService::class)
+                            ->resolvePairForExpense($this->company, $expense);
+                        $expense->cashbook_category_id = $cbPair['category_id'];
+                        $expense->cashbook_subcategory_id = $cbPair['subcategory_id'];
+                    } catch (\Throwable $cbEx) {
+                        // Non-blocking
+                    }
                     $expense->saveQuietly();
 
                     $created++;

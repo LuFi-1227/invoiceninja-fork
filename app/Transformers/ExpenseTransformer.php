@@ -127,6 +127,8 @@ class ExpenseTransformer extends EntityTransformer
             'expense_currency_id' => '', //todo remove redundant in 5.0.25
             'currency_id' => (string) $expense->currency_id ?: '',
             'category_id' => $this->encodePrimaryKey($expense->category_id),
+            'cashbook_category_id' => $expense->cashbook_category_id ? (int) $expense->cashbook_category_id : null,
+            'cashbook_subcategory_id' => $expense->cashbook_subcategory_id ? (int) $expense->cashbook_subcategory_id : null,
             'payment_type_id' => (string) $expense->payment_type_id ?: '',
             'recurring_expense_id' => (string) $this->encodePrimaryKey($expense->recurring_expense_id) ?: '',
             'is_deleted' => (bool) $expense->is_deleted,

@@ -135,6 +135,8 @@ class PaymentTransformer extends EntityTransformer
             'currency_id' => (string) $payment->currency_id ?: '',
             'exchange_rate' => (float) $payment->exchange_rate ?: 1,
             'exchange_currency_id' => (string) $payment->exchange_currency_id ?: '',
+            'cashbook_category_id' => $payment->cashbook_category_id ? (int) $payment->cashbook_category_id : null,
+            'cashbook_subcategory_id' => $payment->cashbook_subcategory_id ? (int) $payment->cashbook_subcategory_id : null,
             'tags' => $this->transformTags($payment),
         ];
     }

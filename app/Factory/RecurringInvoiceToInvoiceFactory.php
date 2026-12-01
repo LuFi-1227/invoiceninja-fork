@@ -71,6 +71,8 @@ class RecurringInvoiceToInvoiceFactory
         $invoice->vendor_id = $recurring_invoice->vendor_id;
         $invoice->location_id = $recurring_invoice->location_id;
         $invoice->project_id = $recurring_invoice->project_id ?? null;
+        $invoice->cashbook_category_id = $recurring_invoice->cashbook_category_id ?? null;
+        $invoice->cashbook_subcategory_id = $recurring_invoice->cashbook_subcategory_id ?? null;
 
         return $invoice;
     }

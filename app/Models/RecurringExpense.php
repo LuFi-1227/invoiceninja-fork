@@ -167,6 +167,8 @@ class RecurringExpense extends BaseModel
         'bank_id',
         'transaction_id',
         'category_id',
+        'cashbook_category_id',
+        'cashbook_subcategory_id',
         'tax_rate1',
         'tax_name1',
         'tax_rate2',

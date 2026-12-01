@@ -74,6 +74,34 @@ class Request extends FormRequest
         return $merge_rules;
     }
 
+    /**
+     * Add validation rules for cashbook_category_id and cashbook_subcategory_id.
+     */
+    protected function cashbookCategoryRules(array $rules, int $companyId): array
+    {
+        $rules['cashbook_category_id'] = [
+            'bail',
+            'sometimes',
+            'nullable',
+            'integer',
+            Rule::exists('cashbook_categories', 'id')
+                ->where('company_id', $companyId)
+                ->whereNull('deleted_at'),
+        ];
+
+        $rules['cashbook_subcategory_id'] = [
+            'bail',
+            'sometimes',
+            'nullable',
+            'integer',
+            Rule::exists('cashbook_subcategories', 'id')
+                ->where('company_id', $companyId)
+                ->whereNull('deleted_at'),
+        ];
+
+        return $rules;
+    }
+
     private function hasExistingGlobalRule(string $key, array $rules): bool
     {
         if ($key === 'tags') {

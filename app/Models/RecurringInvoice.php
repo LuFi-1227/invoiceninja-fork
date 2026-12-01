@@ -238,6 +238,8 @@ class RecurringInvoice extends BaseModel
         'uses_inclusive_taxes',
         'e_invoice',
         'location_id',
+        'cashbook_category_id',
+        'cashbook_subcategory_id',
     ];
 
     protected $casts = [

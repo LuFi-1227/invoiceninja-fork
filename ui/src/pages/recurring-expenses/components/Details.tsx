@@ -42,6 +42,7 @@ import { getTaxRateComboValue } from '$app/common/helpers/tax-rates/tax-rates-co
 import { useColorScheme } from '$app/common/colors';
 import { TagPillSelector } from '$app/components/tags/TagPillSelector';
 import { TAG_ENTITY_TYPES } from '$app/common/interfaces/tag';
+import { CashbookCategorySelector } from '$app/components/cashbook/CashbookCategorySelector';
 
 export interface RecurringExpenseCardProps {
   recurringExpense: RecurringExpense | undefined;
@@ -215,6 +216,20 @@ export function Details(props: Props) {
               errorMessage={errors?.errors.category_id}
             />
           </Element>
+        )}
+
+        {recurringExpense && (
+          <CashbookCategorySelector
+            type="expense"
+            categoryId={recurringExpense.cashbook_category_id}
+            subcategoryId={recurringExpense.cashbook_subcategory_id}
+            onChange={(catId, subId) => {
+              handleChange('cashbook_category_id', catId);
+              handleChange('cashbook_subcategory_id', subId);
+            }}
+            categoryError={errors?.errors.cashbook_category_id}
+            subcategoryError={errors?.errors.cashbook_subcategory_id}
+          />
         )}
 
         {recurringExpense && (

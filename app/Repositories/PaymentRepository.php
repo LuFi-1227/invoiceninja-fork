@@ -72,6 +72,14 @@ class PaymentRepository extends BaseRepository
         }
 
         $payment = $this->applyPayment($applied_data, $payment);
+        if (! $payment->cashbook_category_id) {
+            $firstInvoice = $payment->invoices()->whereNotNull('cashbook_category_id')->first();
+            if ($firstInvoice) {
+                $payment->cashbook_category_id = $firstInvoice->cashbook_category_id;
+                $payment->cashbook_subcategory_id = $firstInvoice->cashbook_subcategory_id;
+                $payment->saveQuietly();
+            }
+        }
         $moved_paymentables = $this->movePaymentableDates(
             $payment,
             $original_date,

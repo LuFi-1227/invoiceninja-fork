@@ -26,6 +26,7 @@ import { useColorScheme } from '$app/common/colors';
 import { usePaymentTypes } from '$app/common/hooks/usePaymentTypes';
 import { TagPillSelector } from '$app/components/tags/TagPillSelector';
 import { TAG_ENTITY_TYPES } from '$app/common/interfaces/tag';
+import { CashbookCategorySelector } from '$app/components/cashbook/CashbookCategorySelector';
 
 interface Context {
   errors: ValidationBag | undefined;
@@ -145,6 +146,18 @@ export default function Edit() {
           errorMessage={errors?.errors.tags}
         />
       </Element>
+
+      <CashbookCategorySelector
+        type="income"
+        categoryId={payment?.cashbook_category_id}
+        subcategoryId={payment?.cashbook_subcategory_id}
+        onChange={(catId, subId) => {
+          handleChange('cashbook_category_id', catId);
+          handleChange('cashbook_subcategory_id', subId);
+        }}
+        categoryError={errors?.errors.cashbook_category_id}
+        subcategoryError={errors?.errors.cashbook_subcategory_id}
+      />
 
       {company?.custom_fields?.payment1 && (
         <CustomField

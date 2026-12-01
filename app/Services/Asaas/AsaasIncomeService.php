@@ -348,6 +348,14 @@ class AsaasIncomeService
                         $payment->custom_value1 = $paymentId;
                     }
                     $payment->number = $this->getNextPaymentNumber($clientModel, $payment);
+                    try {
+                        $cbPair = app(\App\Services\Cashbook\CashbookCategoryService::class)
+                            ->resolvePairForPayment($this->company, $payment);
+                        $payment->cashbook_category_id = $cbPair['category_id'];
+                        $payment->cashbook_subcategory_id = $cbPair['subcategory_id'];
+                    } catch (\Throwable $cbEx) {
+                        // Non-blocking
+                    }
                     $payment->saveQuietly();
 
                     $created++;

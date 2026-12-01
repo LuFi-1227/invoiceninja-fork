@@ -117,6 +117,8 @@ class MarkPaid extends AbstractService
         $payment->transaction_reference = $this->reference ?: ctrans('texts.manual_entry');
         $payment->currency_id = $this->invoice->client->getSetting('currency_id');
         $payment->is_manual = true;
+        $payment->cashbook_category_id = $this->invoice->cashbook_category_id ?? null;
+        $payment->cashbook_subcategory_id = $this->invoice->cashbook_subcategory_id ?? null;
 
         if ($this->invoice->company->timezone()) {
             $payment->date = now()->addSeconds($this->invoice->company->utc_offset())->format('Y-m-d');

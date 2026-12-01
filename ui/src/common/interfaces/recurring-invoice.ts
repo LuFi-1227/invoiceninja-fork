@@ -87,4 +87,6 @@ export interface RecurringInvoice {
   schedule?: ScheduleItem[];
   tags?: Tag[];
   recurring_invoice_tag_ids?: string[];
+  cashbook_category_id?: number | null;
+  cashbook_subcategory_id?: number | null;
 }
