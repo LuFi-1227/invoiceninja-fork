@@ -59,6 +59,7 @@ class Kernel extends ConsoleKernel
 
         /* Clear the batch job failed table daily */
         $schedule->command('queue:prune-batches')->daily()->name('queue-prune-batched')->onOneServer();
+        $schedule->command('contracts:check-expiring')->dailyAt('01:00')->withoutOverlapping();
 
         /* Returns the number of jobs in the queue */
         $schedule->job(new QueueSize())->everyFiveMinutes()->withoutOverlapping()->name('queue-size-job')->onOneServer();

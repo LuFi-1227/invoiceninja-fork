@@ -12,13 +12,17 @@ import {
   Copy,
   Download,
   Edit2,
+  Eye,
+  FilePlus,
   FileText,
   Layers,
+  MessageSquare,
   Plus,
   RefreshCw,
   Search,
   Send,
   Settings,
+  Slash,
   Trash2,
   X,
 } from 'react-feather';
@@ -31,10 +35,13 @@ import { useFormatMoney } from '$app/common/hooks/money/useFormatMoney';
 import { useCurrentCompany } from '$app/common/hooks/useCurrentCompany';
 import { useTitle } from '$app/common/hooks/useTitle';
 import { Card } from '$app/components/cards';
+import { useCashbookCategoryFilter } from '$app/components/cashbook/useCashbookCategoryFilter';
 import { Default } from '$app/components/layouts/Default';
 import { Spinner } from '$app/components/Spinner';
 import { AssinafySettingsModal } from './AssinafySettingsModal';
+import { ContractDetailsModal } from './ContractDetailsModal';
 import { ContractEditorModal } from './ContractEditorModal';
+import { ContractRichEditor } from './ContractRichEditor';
 import {
   AssinafySettingsData,
   CONTRACT_STATUS_META,
@@ -56,8 +63,15 @@ export default function Contracts() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
 
+  const {
+    categoryId,
+    subcategoryId,
+    FilterControls: CategoryFilterControls,
+  } = useCashbookCategoryFilter('both');
+
   const [showEditor, setShowEditor] = useState(false);
   const [editingContract, setEditingContract] = useState<Contract | null>(null);
+  const [detailsContract, setDetailsContract] = useState<Contract | null>(null);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -72,11 +86,13 @@ export default function Contracts() {
     data: Contract[];
     meta: { counts: Record<string, number> };
   }>({
-    queryKey: ['contracts', statusFilter, search],
+    queryKey: ['contracts', statusFilter, search, categoryId, subcategoryId],
     queryFn: () => {
       const p = new URLSearchParams();
       if (statusFilter !== 'all') p.set('status', statusFilter);
       if (search.trim()) p.set('search', search.trim());
+      if (categoryId !== 'all') p.set('cashbook_category_id', categoryId);
+      if (subcategoryId !== 'all') p.set('cashbook_subcategory_id', subcategoryId);
       return request('GET', endpoint(`/api/v1/contracts?${p.toString()}`)).then(
         (res) => res.data
       );
@@ -148,6 +164,75 @@ export default function Contracts() {
       refreshAll();
     } catch (error: any) {
       toast.error(error?.response?.data?.message || 'Erro ao sincronizar status.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSendWhatsApp = async (contract: Contract) => {
+    setBusyId(`wa-${contract.id}`);
+    try {
+      const res = await request(
+        'POST',
+        endpoint(`/api/v1/contracts/${contract.id}/send_whatsapp`)
+      );
+      toast.success(res.data?.message || 'Link enviado via WhatsApp!');
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message || 'Erro ao enviar pelo WhatsApp.'
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDuplicate = async (contract: Contract) => {
+    setBusyId(`dup-${contract.id}`);
+    try {
+      const res = await request(
+        'POST',
+        endpoint(`/api/v1/contracts/${contract.id}/duplicate`)
+      );
+      toast.success(res.data?.message || 'Contrato duplicado!');
+      refreshAll();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Erro ao duplicar.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleCancelContract = async (contract: Contract) => {
+    setBusyId(`cancel-${contract.id}`);
+    try {
+      const res = await request(
+        'POST',
+        endpoint(`/api/v1/contracts/${contract.id}/cancel`)
+      );
+      toast.success(res.data?.message || 'Contrato cancelado.');
+      refreshAll();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Erro ao cancelar.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleGenerateBilling = async (
+    contract: Contract,
+    type: 'invoice' | 'recurring_invoice'
+  ) => {
+    setBusyId(`bill-${contract.id}`);
+    try {
+      const res = await request(
+        'POST',
+        endpoint(`/api/v1/contracts/${contract.id}/generate_billing`),
+        { type }
+      );
+      toast.success(res.data?.message || 'Cobrança gerada!');
+      refreshAll();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Erro ao gerar cobrança.');
     } finally {
       setBusyId(null);
     }
@@ -340,60 +425,63 @@ export default function Contracts() {
         </div>
 
         {/* Abas Contratos / Modelos */}
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('contracts')}
-              className={classNames('px-3.5 py-1.5 text-xs font-semibold rounded-lg transition', {
-                'bg-indigo-600 text-white shadow-xs': activeTab === 'contracts',
-                'border text-gray-500': activeTab !== 'contracts',
-              })}
-              style={activeTab !== 'contracts' ? { borderColor: colors.$24 } : undefined}
-            >
-              Contratos ({counts.all ?? 0})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('templates')}
-              className={classNames('px-3.5 py-1.5 text-xs font-semibold rounded-lg transition', {
-                'bg-indigo-600 text-white shadow-xs': activeTab === 'templates',
-                'border text-gray-500': activeTab !== 'templates',
-              })}
-              style={activeTab !== 'templates' ? { borderColor: colors.$24 } : undefined}
-            >
-              Modelos de Contrato ({templates.length})
-            </button>
-          </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('contracts')}
+            className={classNames('px-3.5 py-1.5 text-xs font-semibold rounded-lg transition', {
+              'bg-indigo-600 text-white shadow-xs': activeTab === 'contracts',
+              'border text-gray-500': activeTab !== 'contracts',
+            })}
+            style={activeTab !== 'contracts' ? { borderColor: colors.$24 } : undefined}
+          >
+            Contratos ({counts.all ?? 0})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('templates')}
+            className={classNames('px-3.5 py-1.5 text-xs font-semibold rounded-lg transition', {
+              'bg-indigo-600 text-white shadow-xs': activeTab === 'templates',
+              'border text-gray-500': activeTab !== 'templates',
+            })}
+            style={activeTab !== 'templates' ? { borderColor: colors.$24 } : undefined}
+          >
+            Modelos de Contrato ({templates.length})
+          </button>
         </div>
 
         {activeTab === 'contracts' ? (
           <>
-            {/* Barra de Filtros */}
-            <Card className="p-3.5 rounded-lg border flex flex-wrap items-center justify-between gap-3" style={{ borderColor: colors.$24, backgroundColor: colors.$1 }}>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {[
-                  { id: 'all', label: 'Todos' },
-                  { id: 'draft', label: 'Rascunho' },
-                  { id: 'pending_signature', label: 'Aguardando' },
-                  { id: 'signed', label: 'Assinados' },
-                  { id: 'cancelled', label: 'Cancelados' },
-                ].map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setStatusFilter(st.id)}
-                    className={classNames('px-2.5 py-1 text-xs rounded-md font-medium transition', {
-                      'bg-indigo-600 text-white font-semibold': statusFilter === st.id,
-                      'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800': statusFilter !== st.id,
-                    })}
-                  >
-                    {st.label}
-                  </button>
-                ))}
+            {/* Barra de Filtros com Categoria e Subcategoria */}
+            <Card className="p-3.5 rounded-lg border space-y-3" style={{ borderColor: colors.$24, backgroundColor: colors.$1 }}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { id: 'all', label: 'Todos' },
+                    { id: 'draft', label: 'Rascunho' },
+                    { id: 'pending_signature', label: 'Aguardando' },
+                    { id: 'signed', label: 'Assinados' },
+                    { id: 'cancelled', label: 'Cancelados' },
+                    { id: 'expired', label: 'Expirados' },
+                  ].map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setStatusFilter(st.id)}
+                      className={classNames('px-2.5 py-1 text-xs rounded-md font-medium transition', {
+                        'bg-indigo-600 text-white font-semibold': statusFilter === st.id,
+                        'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800': statusFilter !== st.id,
+                      })}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+
+                {CategoryFilterControls}
               </div>
 
-              <div className="relative w-full sm:w-72">
+              <div className="relative w-full">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
@@ -433,6 +521,7 @@ export default function Contracts() {
                       <tr className="border-b uppercase text-[11px] font-semibold" style={{ borderColor: colors.$24, backgroundColor: colors.$2, color: colors.$4 }}>
                         <th className="py-3 px-4">Nº / Data</th>
                         <th className="py-3 px-4">Contrato / Cliente</th>
+                        <th className="py-3 px-4">Categoria</th>
                         <th className="py-3 px-4">Signatários</th>
                         <th className="py-3 px-4">Status</th>
                         <th className="py-3 px-4 text-right">Valor</th>
@@ -451,10 +540,26 @@ export default function Contracts() {
                               </div>
                             </td>
                             <td className="py-3 px-4">
-                              <div className="font-semibold text-sm">{c.title}</div>
+                              <button
+                                type="button"
+                                onClick={() => setDetailsContract(c)}
+                                className="font-semibold text-sm text-left hover:text-indigo-500 transition"
+                              >
+                                {c.title}
+                              </button>
                               <div className="text-[11px] text-gray-500">
                                 {c.client?.name || 'Sem cliente vinculado'}
                               </div>
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap text-[11px]">
+                              {c.cashbook_category ? (
+                                <span>
+                                  <span className="font-semibold">{c.cashbook_category.name}</span>
+                                  {c.cashbook_subcategory ? ` › ${c.cashbook_subcategory.name}` : ''}
+                                </span>
+                              ) : (
+                                <span className="text-gray-400">—</span>
+                              )}
                             </td>
                             <td className="py-3 px-4">
                               <div className="space-y-1">
@@ -462,7 +567,6 @@ export default function Contracts() {
                                   <div key={idx} className="flex items-center gap-1.5 text-[11px]">
                                     <span className={classNames('w-2 h-2 rounded-full', s.status === 'signed' ? 'bg-emerald-500' : 'bg-amber-400')} />
                                     <span className="font-medium">{s.full_name}</span>
-                                    <span className="text-gray-400">({s.email})</span>
                                   </div>
                                 ))}
                               </div>
@@ -476,17 +580,40 @@ export default function Contracts() {
                               {c.value > 0 ? formatVal(c.value) : '—'}
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap text-right">
-                              <div className="inline-flex items-center gap-1.5">
+                              <div className="inline-flex items-center gap-1">
                                 {c.status === 'draft' && (
                                   <button
                                     type="button"
                                     onClick={() => handleSendToAssinafy(c)}
                                     disabled={busyId === `send-${c.id}`}
-                                    className="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                                    className="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-50"
                                     title="Enviar PDF e signatários para Assinafy"
                                   >
                                     <Send size={11} />
-                                    <span>Enviar Assinafy</span>
+                                    <span>Enviar</span>
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => setDetailsContract(c)}
+                                  className="p-1.5 rounded border text-gray-500 hover:text-indigo-500"
+                                  style={{ borderColor: colors.$24 }}
+                                  title="Ver detalhes e faturamento"
+                                >
+                                  <Eye size={13} />
+                                </button>
+
+                                {c.signing_url && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSendWhatsApp(c)}
+                                    disabled={busyId === `wa-${c.id}`}
+                                    className="p-1.5 rounded border text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950"
+                                    style={{ borderColor: colors.$24 }}
+                                    title="Enviar link de assinatura no WhatsApp"
+                                  >
+                                    <MessageSquare size={13} />
                                   </button>
                                 )}
 
@@ -503,35 +630,39 @@ export default function Contracts() {
                                   </button>
                                 )}
 
-                                {c.signing_url && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      navigator.clipboard.writeText(c.signing_url!);
-                                      toast.success('Link de assinatura copiado!');
-                                    }}
-                                    className="p-1.5 rounded border text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950"
-                                    style={{ borderColor: colors.$24 }}
-                                    title="Copiar link de assinatura"
-                                  >
-                                    <Copy size={13} />
-                                  </button>
-                                )}
-
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    handleDownloadPdf(
-                                      c,
-                                      c.signed_pdf_path ? 'signed' : 'original'
-                                    )
-                                  }
+                                  onClick={() => handleDownloadPdf(c, c.signed_pdf_path ? 'signed' : 'original')}
                                   className="p-1.5 rounded border text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950"
                                   style={{ borderColor: colors.$24 }}
                                   title={c.signed_pdf_path ? 'Baixar PDF Certificado/Assinado' : 'Baixar PDF Original'}
                                 >
                                   <Download size={13} />
                                 </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleDuplicate(c)}
+                                  disabled={busyId === `dup-${c.id}`}
+                                  className="p-1.5 rounded border text-gray-500 hover:text-indigo-500"
+                                  style={{ borderColor: colors.$24 }}
+                                  title="Duplicar / Renovar Contrato"
+                                >
+                                  <FilePlus size={13} />
+                                </button>
+
+                                {c.status !== 'cancelled' && c.status !== 'signed' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCancelContract(c)}
+                                    disabled={busyId === `cancel-${c.id}`}
+                                    className="p-1.5 rounded border text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950"
+                                    style={{ borderColor: colors.$24 }}
+                                    title="Cancelar contrato"
+                                  >
+                                    <Slash size={13} />
+                                  </button>
+                                )}
 
                                 <button
                                   type="button"
@@ -568,7 +699,7 @@ export default function Contracts() {
             </Card>
           </>
         ) : (
-          /* ABA MODELOS DE CONTRATO */
+          /* ABA MODELOS DE CONTRATO COM TIPTAP */
           <Card className="p-4 rounded-lg border space-y-4" style={{ borderColor: colors.$24, backgroundColor: colors.$1 }}>
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold">Modelos Reutilizáveis de Contrato</h3>
@@ -578,7 +709,7 @@ export default function Contracts() {
                   setEditingTpl(null);
                   setTplName('');
                   setTplCategory('');
-                  setTplContent('');
+                  setTplContent('<p></p>');
                   setShowTplForm(true);
                 }}
                 className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white flex items-center gap-1"
@@ -609,15 +740,7 @@ export default function Contracts() {
                     style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
                   />
                 </div>
-                <textarea
-                  rows={6}
-                  value={tplContent}
-                  onChange={(e) => setTplContent(e.target.value)}
-                  placeholder="Conteúdo HTML com variáveis como {{client.name}}, {{client.cpf_cnpj}}, {{contract.value}}..."
-                  required
-                  className="w-full px-3 py-2 rounded border font-mono text-[11px]"
-                  style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
-                />
+                <ContractRichEditor value={tplContent} onChange={setTplContent} minHeight="180px" />
                 <div className="flex justify-end gap-2">
                   <button type="button" onClick={() => setShowTplForm(false)} className="px-3 py-1.5 rounded border" style={{ borderColor: colors.$24 }}>
                     Cancelar
@@ -674,7 +797,19 @@ export default function Contracts() {
         onClose={() => setShowEditor(false)}
         editingContract={editingContract}
         templates={templates}
+        assinafySettings={assinafySettings}
         onSaved={refreshAll}
+      />
+
+      <ContractDetailsModal
+        contract={detailsContract}
+        onClose={() => setDetailsContract(null)}
+        onSendAssinafy={handleSendToAssinafy}
+        onSyncAssinafy={handleSyncAssinafy}
+        onSendWhatsApp={handleSendWhatsApp}
+        onDownloadPdf={handleDownloadPdf}
+        onGenerateBilling={handleGenerateBilling}
+        formatVal={formatVal}
       />
 
       <AssinafySettingsModal

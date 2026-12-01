@@ -47,6 +47,7 @@ import { useAtom } from 'jotai';
 import { useExpenseQuery } from '$app/common/queries/expenses';
 import { useEffect, useState } from 'react';
 import { useDisableNavigation } from '$app/common/hooks/useDisableNavigation';
+import { useCashbookCategoryFilter } from '$app/components/cashbook/useCashbookCategoryFilter';
 
 export default function Expenses() {
   useTitle('expenses');
@@ -75,6 +76,10 @@ export default function Expenses() {
   useTagFilterCleanup(shouldShowTagFilter, 'expense_tag_ids');
 
   const disableNavigation = useDisableNavigation();
+  const {
+    querySuffix: categoryQuerySuffix,
+    FilterControls: CategoryFilterControls,
+  } = useCashbookCategoryFilter('expense');
 
   const [sliderExpenseId, setSliderExpenseId] = useState<string>('');
   const [expenseSlider, setExpenseSlider] = useAtom(expenseSliderAtom);
@@ -115,7 +120,7 @@ export default function Expenses() {
           shouldShowTagFilter ? ',tags' : ''
         }&without_deleted_clients=true&without_deleted_vendors=true&sort=id|desc${
           shouldShowTagFilter ? '' : '&tag_ids='
-        }`}
+        }${categoryQuerySuffix}`}
         columns={columns}
         bulkRoute="/api/v1/expenses/bulk"
         linkToCreate="/expenses/create"
@@ -128,6 +133,7 @@ export default function Expenses() {
         withResourcefulActions
         rightSide={
           <div className="flex items-center space-x-2">
+            {CategoryFilterControls}
             <DataTableColumnsPicker
               columns={expenseColumns as unknown as string[]}
               defaultColumns={defaultColumns}

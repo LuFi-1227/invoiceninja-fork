@@ -54,6 +54,12 @@ class AssinafyController extends BaseController
                 'test_mode' => (bool) ($setting?->test_mode ?? false),
                 'default_method' => $setting?->default_method ?? 'virtual',
                 'company_key' => $company->company_key,
+                'company_defaults' => [
+                    'full_name' => $company->settings->name ?? ($company->name ?? 'Minha Empresa'),
+                    'email' => $company->settings->email ?? ($request->user()?->email ?? ''),
+                    'phone' => $company->settings->phone ?? '',
+                    'cpf_cnpj' => $company->settings->id_number ?? ($company->settings->vat_number ?? ''),
+                ],
             ],
         ]);
     }
@@ -182,6 +188,14 @@ class AssinafyController extends BaseController
 
             if ($setting) {
                 $this->contractService->downloadAndStoreSignedPdf($contract, AssinafyApi::fromSetting($setting));
+            }
+
+            if ($contract->auto_generate_billing && $contract->billing_type !== 'none') {
+                try {
+                    $this->contractService->generateBillingForContract($contract);
+                } catch (\Throwable $be) {
+                    Log::warning("Assinafy webhook auto billing failed for contract {$contract->id}: " . $be->getMessage());
+                }
             }
         } elseif (in_array($event, ['signer_signed_document', 'signer.signed'], true)) {
             $signerId = (string) ($payload['signer']['id'] ?? $docData['signer_id'] ?? '');

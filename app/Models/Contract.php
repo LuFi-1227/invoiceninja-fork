@@ -37,6 +37,9 @@ class Contract extends Model
         'start_date',
         'end_date',
         'auto_renew',
+        'auto_generate_billing',
+        'billing_type',
+        'billing_frequency_id',
         'source_type',
         'original_pdf_path',
         'signed_pdf_path',
@@ -59,9 +62,42 @@ class Contract extends Model
         'recurring_invoice_id' => 'integer',
         'value' => 'float',
         'auto_renew' => 'boolean',
+        'auto_generate_billing' => 'boolean',
+        'billing_frequency_id' => 'integer',
         'sent_at' => 'datetime',
         'signed_at' => 'datetime',
     ];
+
+    protected $appends = [
+        'client_hashed_id',
+        'invoice_hashed_id',
+        'recurring_invoice_hashed_id',
+    ];
+
+    public function getClientHashedIdAttribute(): ?string
+    {
+        return $this->client ? $this->client->hashed_id : null;
+    }
+
+    public function getInvoiceHashedIdAttribute(): ?string
+    {
+        return $this->invoice ? $this->invoice->hashed_id : null;
+    }
+
+    public function getRecurringInvoiceHashedIdAttribute(): ?string
+    {
+        return $this->recurringInvoice ? $this->recurringInvoice->hashed_id : null;
+    }
+
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class, 'invoice_id');
+    }
+
+    public function recurringInvoice(): BelongsTo
+    {
+        return $this->belongsTo(RecurringInvoice::class, 'recurring_invoice_id');
+    }
 
     public function company(): BelongsTo
     {

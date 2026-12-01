@@ -258,6 +258,16 @@ class AssinafyApi
     }
 
     /**
+     * Cancel/delete a pending document in Assinafy.
+     * DELETE /v1/documents/{document_id}
+     */
+    public function cancelDocument(string $documentId): bool
+    {
+        $response = $this->client()->delete($this->baseUrl . '/documents/' . urlencode($documentId));
+        return $response->successful() || $response->status() === 404;
+    }
+
+    /**
      * Verify Standard Webhooks HMAC-SHA256 signature (webhook-id, webhook-timestamp, webhook-signature).
      */
     public function verifyWebhookSignature(

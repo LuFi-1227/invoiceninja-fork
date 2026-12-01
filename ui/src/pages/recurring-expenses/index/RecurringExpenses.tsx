@@ -36,6 +36,7 @@ import { useAtom } from 'jotai';
 import { useRecurringExpenseQuery } from '$app/common/queries/recurring-expense';
 import { useEffect, useState } from 'react';
 import { useDisableNavigation } from '$app/common/hooks/useDisableNavigation';
+import { useCashbookCategoryFilter } from '$app/components/cashbook/useCashbookCategoryFilter';
 
 export default function RecurringExpenses() {
   useTitle('recurring_expenses');
@@ -70,6 +71,10 @@ export default function RecurringExpenses() {
   useTagFilterCleanup(shouldShowTagFilter, 'recurring_expense_tag_ids');
 
   const disableNavigation = useDisableNavigation();
+  const {
+    querySuffix: categoryQuerySuffix,
+    FilterControls: CategoryFilterControls,
+  } = useCashbookCategoryFilter('expense');
 
   const [sliderRecurringExpenseId, setSliderRecurringExpenseId] =
     useState<string>('');
@@ -112,7 +117,7 @@ export default function RecurringExpenses() {
           shouldShowTagFilter ? ',tags' : ''
         }&sort=id|desc&without_deleted_clients=true&without_deleted_vendors=true${
           shouldShowTagFilter ? '' : '&tag_ids='
-        }`}
+        }${categoryQuerySuffix}`}
         columns={columns}
         bulkRoute="/api/v1/recurring_expenses/bulk"
         linkToCreate="/recurring_expenses/create"
@@ -122,11 +127,14 @@ export default function RecurringExpenses() {
         filterColumns={shouldShowTagFilter ? filterColumns : undefined}
         withResourcefulActions
         rightSide={
-          <DataTableColumnsPicker
-            columns={recurringExpenseColumns as unknown as string[]}
-            defaultColumns={defaultColumns}
-            table="recurringExpense"
-          />
+          <div className="flex items-center space-x-2">
+            {CategoryFilterControls}
+            <DataTableColumnsPicker
+              columns={recurringExpenseColumns as unknown as string[]}
+              defaultColumns={defaultColumns}
+              table="recurringExpense"
+            />
+          </div>
         }
         linkToCreateGuards={[permission('create_recurring_expense')]}
         hideEditableOptions={!hasPermission('edit_recurring_expense')}

@@ -1,17 +1,28 @@
 /**
- * GestoreMio - Modal de Criação/Edição de Contratos (Editor com Variáveis ou Upload PDF + Signatários)
+ * GestoreMio - Modal de Criação/Edição de Contratos (TipTap, Preview PDF, Faturamento Automático & Signatários)
  */
 
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { FileText, Plus, Save, Trash2, Upload, UserPlus, X } from 'react-feather';
+import {
+  Briefcase,
+  Eye,
+  FileText,
+  Plus,
+  Save,
+  Trash2,
+  Upload,
+  UserPlus,
+  X,
+} from 'react-feather';
 import { useColorScheme } from '$app/common/colors';
 import { endpoint } from '$app/common/helpers';
 import { request } from '$app/common/helpers/request';
 import { toast } from '$app/common/helpers/toast/toast';
 import { CashbookCategory } from '$app/pages/cashbook/types';
+import { ContractRichEditor } from './ContractRichEditor';
 import {
-  CONTRACT_VARIABLES,
+  AssinafySettingsData,
   Contract,
   ContractSigner,
   ContractTemplate,
@@ -21,7 +32,9 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   editingContract?: Contract | null;
+  defaultClientId?: string | null;
   templates: ContractTemplate[];
+  assinafySettings?: AssinafySettingsData;
   onSaved: () => void;
 }
 
@@ -29,7 +42,9 @@ export function ContractEditorModal({
   visible,
   onClose,
   editingContract,
+  defaultClientId,
   templates,
+  assinafySettings,
   onSaved,
 }: Props) {
   const colors = useColorScheme();
@@ -44,6 +59,9 @@ export function ContractEditorModal({
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [autoRenew, setAutoRenew] = useState<boolean>(false);
+  const [autoGenerateBilling, setAutoGenerateBilling] = useState<boolean>(false);
+  const [billingType, setBillingType] = useState<'none' | 'invoice' | 'recurring_invoice'>('none');
+  const [billingFrequencyId, setBillingFrequencyId] = useState<number>(5);
   const [categoryId, setCategoryId] = useState<string>('');
   const [subcategoryId, setSubcategoryId] = useState<string>('');
   const [notes, setNotes] = useState('');
@@ -51,6 +69,7 @@ export function ContractEditorModal({
     { full_name: '', email: '', phone: '', cpf_cnpj: '', role: 'contratante' },
   ]);
   const [isSaving, setIsSaving] = useState(false);
+  const [isPreviewing, setIsPreviewing] = useState(false);
 
   const { data: clientsRes } = useQuery<{ data: any[] }>({
     queryKey: ['contracts-clients-list'],
@@ -80,14 +99,22 @@ export function ContractEditorModal({
     if (!visible) return;
     if (editingContract) {
       setTitle(editingContract.title || '');
-      setClientId(editingContract.client_id ? String(editingContract.client_id) : '');
-      setTemplateId(editingContract.template_id ? String(editingContract.template_id) : '');
+      setClientId(
+        editingContract.client_hashed_id ||
+          (editingContract.client_id ? String(editingContract.client_id) : '')
+      );
+      setTemplateId(
+        editingContract.template_id ? String(editingContract.template_id) : ''
+      );
       setSourceType(editingContract.source_type || 'editor');
       setContent(editingContract.content || '');
       setValue(String(editingContract.value ?? 0));
       setStartDate(editingContract.start_date || '');
       setEndDate(editingContract.end_date || '');
       setAutoRenew(Boolean(editingContract.auto_renew));
+      setAutoGenerateBilling(Boolean(editingContract.auto_generate_billing));
+      setBillingType(editingContract.billing_type || 'none');
+      setBillingFrequencyId(editingContract.billing_frequency_id || 5);
       setCategoryId(
         editingContract.cashbook_category_id
           ? String(editingContract.cashbook_category_id)
@@ -102,11 +129,19 @@ export function ContractEditorModal({
       setSigners(
         editingContract.signers?.length
           ? editingContract.signers
-          : [{ full_name: '', email: '', phone: '', cpf_cnpj: '', role: 'contratante' }]
+          : [
+              {
+                full_name: '',
+                email: '',
+                phone: '',
+                cpf_cnpj: '',
+                role: 'contratante',
+              },
+            ]
       );
     } else {
       setTitle('');
-      setClientId('');
+      setClientId(defaultClientId || '');
       setTemplateId('');
       setSourceType('editor');
       setContent(templates[0]?.content || '');
@@ -115,20 +150,31 @@ export function ContractEditorModal({
       setStartDate('');
       setEndDate('');
       setAutoRenew(false);
+      setAutoGenerateBilling(false);
+      setBillingType('none');
+      setBillingFrequencyId(5);
       setCategoryId('');
       setSubcategoryId('');
       setNotes('');
       setSigners([
-        { full_name: '', email: '', phone: '', cpf_cnpj: '', role: 'contratante' },
+        {
+          full_name: '',
+          email: '',
+          phone: '',
+          cpf_cnpj: '',
+          role: 'contratante',
+        },
       ]);
     }
-  }, [visible, editingContract, templates]);
+  }, [visible, editingContract, defaultClientId, templates]);
 
   if (!visible) return null;
 
   const handleClientChange = (newClientId: string) => {
     setClientId(newClientId);
-    const client = clients.find((c) => String(c.id) === newClientId || c.hashed_id === newClientId);
+    const client = clients.find(
+      (c) => String(c.id) === newClientId || c.hashed_id === newClientId
+    );
     if (client && signers.length > 0 && !signers[0].full_name) {
       const contact = client.contacts?.[0];
       setSigners((prev) => [
@@ -144,6 +190,20 @@ export function ContractEditorModal({
     }
   };
 
+  const handleAddCompanySigner = () => {
+    const comp = assinafySettings?.company_defaults;
+    setSigners((prev) => [
+      ...prev,
+      {
+        full_name: comp?.full_name || 'Minha Empresa',
+        email: comp?.email || '',
+        phone: comp?.phone || '',
+        cpf_cnpj: comp?.cpf_cnpj || '',
+        role: 'contratado',
+      },
+    ]);
+  };
+
   const handleTemplateSelect = (tplId: string) => {
     setTemplateId(tplId);
     const tpl = templates.find((t) => String(t.id) === tplId);
@@ -152,6 +212,32 @@ export function ContractEditorModal({
       if (!title.trim()) {
         setTitle(tpl.name);
       }
+    }
+  };
+
+  const handlePreviewPdf = async () => {
+    setIsPreviewing(true);
+    try {
+      const response = await request(
+        'POST',
+        endpoint('/api/v1/contracts/preview_pdf'),
+        {
+          title: title.trim() || 'Prévia do Contrato',
+          client_id: clientId || null,
+          content,
+          value: Number(value) || 0,
+          start_date: startDate || null,
+          end_date: endDate || null,
+        },
+        { responseType: 'blob' }
+      );
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    } catch {
+      toast.error('Não foi possível gerar a pré-visualização do PDF.');
+    } finally {
+      setIsPreviewing(false);
     }
   };
 
@@ -174,7 +260,7 @@ export function ContractEditorModal({
           endpoint(`/api/v1/contracts/${editingContract.id}`),
           {
             title: title.trim(),
-            client_id: clientId ? Number(clientId) : null,
+            client_id: clientId || null,
             cashbook_category_id: categoryId ? Number(categoryId) : null,
             cashbook_subcategory_id: subcategoryId ? Number(subcategoryId) : null,
             content: sourceType === 'editor' ? content : undefined,
@@ -182,6 +268,10 @@ export function ContractEditorModal({
             start_date: startDate || null,
             end_date: endDate || null,
             auto_renew: autoRenew,
+            auto_generate_billing: autoGenerateBilling,
+            billing_type: billingType,
+            billing_frequency_id:
+              billingType === 'recurring_invoice' ? billingFrequencyId : null,
             notes: notes || null,
             signers: validSigners,
           }
@@ -197,6 +287,11 @@ export function ContractEditorModal({
         if (startDate) fd.append('start_date', startDate);
         if (endDate) fd.append('end_date', endDate);
         fd.append('auto_renew', autoRenew ? '1' : '0');
+        fd.append('auto_generate_billing', autoGenerateBilling ? '1' : '0');
+        fd.append('billing_type', billingType);
+        if (billingType === 'recurring_invoice') {
+          fd.append('billing_frequency_id', String(billingFrequencyId));
+        }
         if (notes) fd.append('notes', notes);
         fd.append('pdf_file', pdfFile);
         fd.append('signers_json', JSON.stringify(validSigners));
@@ -206,7 +301,7 @@ export function ContractEditorModal({
       } else {
         await request('POST', endpoint('/api/v1/contracts'), {
           title: title.trim(),
-          client_id: clientId ? Number(clientId) : null,
+          client_id: clientId || null,
           template_id: templateId ? Number(templateId) : null,
           cashbook_category_id: categoryId ? Number(categoryId) : null,
           cashbook_subcategory_id: subcategoryId ? Number(subcategoryId) : null,
@@ -215,6 +310,10 @@ export function ContractEditorModal({
           start_date: startDate || null,
           end_date: endDate || null,
           auto_renew: autoRenew,
+          auto_generate_billing: autoGenerateBilling,
+          billing_type: billingType,
+          billing_frequency_id:
+            billingType === 'recurring_invoice' ? billingFrequencyId : null,
           notes: notes || null,
           signers: validSigners,
         });
@@ -256,22 +355,33 @@ export function ContractEditorModal({
             </div>
             <div>
               <h2 className="text-sm font-bold">
-                {editingContract ? `Editar ${editingContract.number}` : 'Novo Contrato'}
+                {editingContract
+                  ? `Editar ${editingContract.number}`
+                  : 'Novo Contrato'}
               </h2>
               <p className="text-[11px] text-gray-500">
-                Preencha os dados, signatários e gere o documento para assinatura via Assinafy.
+                Editor visual, categorias do Livro Caixa, faturamento automático e signatários Assinafy.
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-600">
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 text-gray-400 hover:text-gray-600"
+          >
             <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+        <form
+          onSubmit={handleSubmit}
+          className="flex-1 overflow-y-auto p-5 space-y-4 text-xs"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold mb-1">Título do Contrato *</label>
+              <label className="block font-semibold mb-1">
+                Título do Contrato *
+              </label>
               <input
                 type="text"
                 value={title}
@@ -279,7 +389,11 @@ export function ContractEditorModal({
                 required
                 placeholder="Ex: Contrato de Prestação de Serviços - Cliente X"
                 className="w-full px-3 py-2 rounded-lg border"
-                style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                style={{
+                  borderColor: colors.$24,
+                  backgroundColor: colors.$1,
+                  color: colors.$3,
+                }}
               />
             </div>
 
@@ -289,11 +403,15 @@ export function ContractEditorModal({
                 value={clientId}
                 onChange={(e) => handleClientChange(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border"
-                style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                style={{
+                  borderColor: colors.$24,
+                  backgroundColor: colors.$1,
+                  color: colors.$3,
+                }}
               >
                 <option value="">Selecione um cliente (opcional)</option>
                 {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
+                  <option key={c.id} value={String(c.id)}>
                     {c.name}
                   </option>
                 ))}
@@ -310,7 +428,11 @@ export function ContractEditorModal({
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border"
-                style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                style={{
+                  borderColor: colors.$24,
+                  backgroundColor: colors.$1,
+                  color: colors.$3,
+                }}
               />
             </div>
             <div>
@@ -320,7 +442,11 @@ export function ContractEditorModal({
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border"
-                style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                style={{
+                  borderColor: colors.$24,
+                  backgroundColor: colors.$1,
+                  color: colors.$3,
+                }}
               />
             </div>
             <div>
@@ -330,7 +456,11 @@ export function ContractEditorModal({
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border"
-                style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                style={{
+                  borderColor: colors.$24,
+                  backgroundColor: colors.$1,
+                  color: colors.$3,
+                }}
               />
             </div>
             <div className="flex items-end pb-2">
@@ -346,9 +476,12 @@ export function ContractEditorModal({
             </div>
           </div>
 
+          {/* Categoria & Faturamento Automático */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold mb-1">Categoria (Livro Caixa)</label>
+              <label className="block font-semibold mb-1">
+                Categoria (Livro Caixa)
+              </label>
               <select
                 value={categoryId}
                 onChange={(e) => {
@@ -356,7 +489,11 @@ export function ContractEditorModal({
                   setSubcategoryId('');
                 }}
                 className="w-full px-3 py-2 rounded-lg border"
-                style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                style={{
+                  borderColor: colors.$24,
+                  backgroundColor: colors.$1,
+                  color: colors.$3,
+                }}
               >
                 <option value="">Sem categoria</option>
                 {categories.map((cat) => (
@@ -373,7 +510,11 @@ export function ContractEditorModal({
                 onChange={(e) => setSubcategoryId(e.target.value)}
                 disabled={!categoryId}
                 className="w-full px-3 py-2 rounded-lg border disabled:opacity-50"
-                style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                style={{
+                  borderColor: colors.$24,
+                  backgroundColor: colors.$1,
+                  color: colors.$3,
+                }}
               >
                 <option value="">Sem subcategoria</option>
                 {(selectedCategory?.subcategories ?? []).map((sub) => (
@@ -385,9 +526,75 @@ export function ContractEditorModal({
             </div>
           </div>
 
+          <div
+            className="p-3 rounded-lg border grid grid-cols-1 sm:grid-cols-3 gap-3 items-center"
+            style={{ borderColor: colors.$24, backgroundColor: colors.$2 }}
+          >
+            <div>
+              <label className="block font-semibold mb-1">
+                Cobrança Vinculada
+              </label>
+              <select
+                value={billingType}
+                onChange={(e) => setBillingType(e.target.value as any)}
+                className="w-full px-2.5 py-1.5 rounded border text-xs"
+                style={{
+                  borderColor: colors.$24,
+                  backgroundColor: colors.$1,
+                  color: colors.$3,
+                }}
+              >
+                <option value="none">Não gerar automaticamente</option>
+                <option value="invoice">Gerar Fatura Avulsa</option>
+                <option value="recurring_invoice">
+                  Gerar Fatura Recorrente
+                </option>
+              </select>
+            </div>
+
+            {billingType === 'recurring_invoice' && (
+              <div>
+                <label className="block font-semibold mb-1">Frequência</label>
+                <select
+                  value={billingFrequencyId}
+                  onChange={(e) =>
+                    setBillingFrequencyId(Number(e.target.value))
+                  }
+                  className="w-full px-2.5 py-1.5 rounded border text-xs"
+                  style={{
+                    borderColor: colors.$24,
+                    backgroundColor: colors.$1,
+                    color: colors.$3,
+                  }}
+                >
+                  <option value={5}>Mensal</option>
+                  <option value={3}>Quinzenal</option>
+                  <option value={7}>Trimestral</option>
+                  <option value={9}>Semestral</option>
+                  <option value={10}>Anual</option>
+                </select>
+              </div>
+            )}
+
+            {billingType !== 'none' && (
+              <label className="inline-flex items-center gap-2 cursor-pointer font-medium pt-4">
+                <input
+                  type="checkbox"
+                  checked={autoGenerateBilling}
+                  onChange={(e) => setAutoGenerateBilling(e.target.checked)}
+                  className="rounded text-indigo-600"
+                />
+                <span>Gerar automaticamente ao assinar</span>
+              </label>
+            )}
+          </div>
+
           {/* Origem do Documento */}
           {!editingContract && (
-            <div className="flex items-center gap-2 border-b pb-3" style={{ borderColor: colors.$24 }}>
+            <div
+              className="flex items-center gap-2 border-b pb-3"
+              style={{ borderColor: colors.$24 }}
+            >
               <button
                 type="button"
                 onClick={() => setSourceType('editor')}
@@ -396,9 +603,13 @@ export function ContractEditorModal({
                     ? 'bg-indigo-600 text-white'
                     : 'border text-gray-500'
                 }`}
-                style={sourceType !== 'editor' ? { borderColor: colors.$24 } : undefined}
+                style={
+                  sourceType !== 'editor'
+                    ? { borderColor: colors.$24 }
+                    : undefined
+                }
               >
-                Gerar por Modelo / Editor
+                Editor Visual / Modelo
               </button>
               <button
                 type="button"
@@ -408,7 +619,11 @@ export function ContractEditorModal({
                     ? 'bg-indigo-600 text-white'
                     : 'border text-gray-500'
                 }`}
-                style={sourceType !== 'upload' ? { borderColor: colors.$24 } : undefined}
+                style={
+                  sourceType !== 'upload'
+                    ? { borderColor: colors.$24 }
+                    : undefined
+                }
               >
                 <Upload size={13} />
                 <span>Enviar PDF Pronto</span>
@@ -423,7 +638,9 @@ export function ContractEditorModal({
             >
               <Upload size={22} className="text-indigo-500" />
               <span className="font-semibold">
-                {pdfFile ? `PDF selecionado: ${pdfFile.name}` : 'Clique para selecionar o arquivo PDF do contrato'}
+                {pdfFile
+                  ? `PDF selecionado: ${pdfFile.name}`
+                  : 'Clique para selecionar o arquivo PDF do contrato'}
               </span>
               <input
                 type="file"
@@ -436,66 +653,83 @@ export function ContractEditorModal({
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="font-semibold">Modelo Base</label>
-                <select
-                  value={templateId}
-                  onChange={(e) => handleTemplateSelect(e.target.value)}
-                  className="px-2.5 py-1 rounded-lg border text-xs"
-                  style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
-                >
-                  <option value="">Escolher modelo...</option>
-                  {templates.map((tpl) => (
-                    <option key={tpl.id} value={String(tpl.id)}>
-                      {tpl.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-wrap gap-1">
-                {CONTRACT_VARIABLES.map((v) => (
-                  <button
-                    key={v.key}
-                    type="button"
-                    onClick={() => setContent((prev) => `${prev} ${v.key}`)}
-                    className="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[10px] font-mono hover:bg-indigo-500/20"
-                    title={v.label}
+                <div className="flex items-center gap-2">
+                  <select
+                    value={templateId}
+                    onChange={(e) => handleTemplateSelect(e.target.value)}
+                    className="px-2.5 py-1 rounded-lg border text-xs"
+                    style={{
+                      borderColor: colors.$24,
+                      backgroundColor: colors.$1,
+                      color: colors.$3,
+                    }}
                   >
-                    + {v.label}
+                    <option value="">Escolher modelo...</option>
+                    {templates.map((tpl) => (
+                      <option key={tpl.id} value={String(tpl.id)}>
+                        {tpl.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handlePreviewPdf}
+                    disabled={isPreviewing}
+                    className="px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1 hover:border-indigo-500"
+                    style={{ borderColor: colors.$24 }}
+                  >
+                    <Eye size={12} />
+                    <span>
+                      {isPreviewing ? 'Gerando...' : 'Pré-visualizar PDF'}
+                    </span>
                   </button>
-                ))}
+                </div>
               </div>
 
-              <textarea
-                rows={8}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="Conteúdo HTML do contrato..."
-                className="w-full px-3 py-2 rounded-lg border font-mono text-[11px]"
-                style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
-              />
+              <ContractRichEditor value={content} onChange={setContent} />
             </div>
           )}
 
           {/* Signatários */}
-          <div className="space-y-2 pt-2 border-t" style={{ borderColor: colors.$24 }}>
-            <div className="flex items-center justify-between">
+          <div
+            className="space-y-2 pt-2 border-t"
+            style={{ borderColor: colors.$24 }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold flex items-center gap-1.5">
                 <UserPlus size={14} className="text-indigo-500" />
                 <span>Signatários (Assinatura Eletrônica Assinafy)</span>
               </span>
-              <button
-                type="button"
-                onClick={() =>
-                  setSigners((prev) => [
-                    ...prev,
-                    { full_name: '', email: '', phone: '', cpf_cnpj: '', role: 'contratante' },
-                  ])
-                }
-                className="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 font-semibold flex items-center gap-1"
-              >
-                <Plus size={12} />
-                <span>Adicionar Signatário</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleAddCompanySigner}
+                  className="px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1 hover:border-indigo-500"
+                  style={{ borderColor: colors.$24 }}
+                >
+                  <Briefcase size={12} />
+                  <span>+ Minha Empresa</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSigners((prev) => [
+                      ...prev,
+                      {
+                        full_name: '',
+                        email: '',
+                        phone: '',
+                        cpf_cnpj: '',
+                        role: 'contratante',
+                      },
+                    ])
+                  }
+                  className="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 font-semibold flex items-center gap-1"
+                >
+                  <Plus size={12} />
+                  <span>Adicionar Signatário</span>
+                </button>
+              </div>
             </div>
 
             {signers.map((s, idx) => (
@@ -510,11 +744,17 @@ export function ContractEditorModal({
                   value={s.full_name}
                   onChange={(e) =>
                     setSigners((prev) =>
-                      prev.map((item, i) => (i === idx ? { ...item, full_name: e.target.value } : item))
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, full_name: e.target.value } : item
+                      )
                     )
                   }
                   className="sm:col-span-3 px-2.5 py-1.5 rounded border text-xs"
-                  style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                  style={{
+                    borderColor: colors.$24,
+                    backgroundColor: colors.$1,
+                    color: colors.$3,
+                  }}
                 />
                 <input
                   type="email"
@@ -522,11 +762,17 @@ export function ContractEditorModal({
                   value={s.email}
                   onChange={(e) =>
                     setSigners((prev) =>
-                      prev.map((item, i) => (i === idx ? { ...item, email: e.target.value } : item))
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, email: e.target.value } : item
+                      )
                     )
                   }
                   className="sm:col-span-3 px-2.5 py-1.5 rounded border text-xs"
-                  style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                  style={{
+                    borderColor: colors.$24,
+                    backgroundColor: colors.$1,
+                    color: colors.$3,
+                  }}
                 />
                 <input
                   type="text"
@@ -534,11 +780,17 @@ export function ContractEditorModal({
                   value={s.phone || ''}
                   onChange={(e) =>
                     setSigners((prev) =>
-                      prev.map((item, i) => (i === idx ? { ...item, phone: e.target.value } : item))
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, phone: e.target.value } : item
+                      )
                     )
                   }
                   className="sm:col-span-2 px-2.5 py-1.5 rounded border text-xs"
-                  style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                  style={{
+                    borderColor: colors.$24,
+                    backgroundColor: colors.$1,
+                    color: colors.$3,
+                  }}
                 />
                 <input
                   type="text"
@@ -546,21 +798,33 @@ export function ContractEditorModal({
                   value={s.cpf_cnpj || ''}
                   onChange={(e) =>
                     setSigners((prev) =>
-                      prev.map((item, i) => (i === idx ? { ...item, cpf_cnpj: e.target.value } : item))
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, cpf_cnpj: e.target.value } : item
+                      )
                     )
                   }
                   className="sm:col-span-2 px-2.5 py-1.5 rounded border text-xs"
-                  style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                  style={{
+                    borderColor: colors.$24,
+                    backgroundColor: colors.$1,
+                    color: colors.$3,
+                  }}
                 />
                 <select
                   value={s.role}
                   onChange={(e) =>
                     setSigners((prev) =>
-                      prev.map((item, i) => (i === idx ? { ...item, role: e.target.value } : item))
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, role: e.target.value } : item
+                      )
                     )
                   }
                   className="sm:col-span-1 px-1.5 py-1.5 rounded border text-[11px]"
-                  style={{ borderColor: colors.$24, backgroundColor: colors.$1, color: colors.$3 }}
+                  style={{
+                    borderColor: colors.$24,
+                    backgroundColor: colors.$1,
+                    color: colors.$3,
+                  }}
                 >
                   <option value="contratante">Contratante</option>
                   <option value="contratado">Contratado</option>
@@ -581,7 +845,10 @@ export function ContractEditorModal({
             ))}
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t" style={{ borderColor: colors.$24 }}>
+          <div
+            className="flex justify-end gap-2 pt-3 border-t"
+            style={{ borderColor: colors.$24 }}
+          >
             <button
               type="button"
               onClick={onClose}

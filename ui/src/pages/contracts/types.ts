@@ -32,6 +32,11 @@ export interface ContractTemplate {
 export interface Contract {
   id: number;
   client_id?: number | null;
+  client_hashed_id?: string | null;
+  invoice_id?: number | null;
+  invoice_hashed_id?: string | null;
+  recurring_invoice_id?: number | null;
+  recurring_invoice_hashed_id?: string | null;
   template_id?: number | null;
   cashbook_category_id?: number | null;
   cashbook_subcategory_id?: number | null;
@@ -43,6 +48,9 @@ export interface Contract {
   start_date?: string | null;
   end_date?: string | null;
   auto_renew: boolean;
+  auto_generate_billing?: boolean;
+  billing_type?: 'none' | 'invoice' | 'recurring_invoice';
+  billing_frequency_id?: number | null;
   source_type: 'editor' | 'upload';
   original_pdf_path?: string | null;
   signed_pdf_path?: string | null;
@@ -54,6 +62,8 @@ export interface Contract {
   notes?: string | null;
   created_at?: string;
   client?: { id: number; name: string } | null;
+  invoice?: { id: number; number: string; status_id: number } | null;
+  recurring_invoice?: { id: number; number: string; status_id: number } | null;
   signers: ContractSigner[];
   cashbook_category?: { id: number; name: string; color: string } | null;
   cashbook_subcategory?: { id: number; name: string; color: string } | null;
@@ -68,6 +78,12 @@ export interface AssinafySettingsData {
   test_mode: boolean;
   default_method: 'virtual' | 'whatsapp' | 'email';
   company_key: string;
+  company_defaults?: {
+    full_name: string;
+    email: string;
+    phone?: string;
+    cpf_cnpj?: string;
+  };
 }
 
 export const CONTRACT_STATUS_META: Record<

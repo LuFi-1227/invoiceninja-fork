@@ -55,6 +55,9 @@ const CreatePage = lazy(
 const ShowSettings = lazy(
   () => import('$app/pages/clients/show/pages/Settings')
 );
+const ClientContracts = lazy(
+  () => import('$app/pages/clients/show/pages/Contracts')
+);
 
 export const clientRoutes = (
   <Route path="clients">
@@ -196,6 +199,14 @@ export const clientRoutes = (
         element={
           <Suspense fallback={<TabLoader />}>
             <RecurringExpenses />
+          </Suspense>
+        }
+      />
+      <Route
+        path="contracts"
+        element={
+          <Suspense fallback={<TabLoader />}>
+            <ClientContracts />
           </Suspense>
         }
       />

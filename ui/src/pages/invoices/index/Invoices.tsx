@@ -54,6 +54,7 @@ import { confirmActionModalAtom } from '$app/pages/recurring-invoices/common/com
 import { DeleteInvoicesConfirmationModal } from '../common/components/DeleteInvoicesConfirmationModal';
 import { useCompanyVerifactu } from '$app/common/hooks/useCompanyVerifactu';
 import { InvoiceStatus } from '$app/common/enums/invoice-status';
+import { useCashbookCategoryFilter } from '$app/components/cashbook/useCashbookCategoryFilter';
 
 export default function Invoices() {
   const { documentTitle } = useTitle('invoices');
@@ -64,6 +65,10 @@ export default function Invoices() {
 
   const hasPermission = useHasPermission();
   const disableNavigation = useDisableNavigation();
+  const {
+    querySuffix: categoryQuerySuffix,
+    FilterControls: CategoryFilterControls,
+  } = useCashbookCategoryFilter('income');
 
   const [sliderInvoiceId, setSliderInvoiceId] = useState<string>('');
   const [invoiceSlider, setInvoiceSlider] = useAtom(invoiceSliderAtom);
@@ -122,7 +127,7 @@ export default function Invoices() {
           shouldShowTagFilter ? ',tags' : ''
         }&without_deleted_clients=true&sort=id|desc${
           shouldShowTagFilter ? '' : '&tag_ids='
-        }`}
+        }${categoryQuerySuffix}`}
         columns={columns}
         footerColumns={footerColumns}
         bulkRoute="/api/v1/invoices/bulk"
@@ -138,6 +143,7 @@ export default function Invoices() {
         filterColumns={shouldShowTagFilter ? filterColumns : undefined}
         rightSide={
           <div className="flex items-center space-x-2">
+            {CategoryFilterControls}
             {Boolean(reactSettings.show_table_footer) && (
               <DataTableFooterColumnsPicker
                 table="invoice"

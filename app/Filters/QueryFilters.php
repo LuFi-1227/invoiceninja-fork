@@ -762,6 +762,57 @@ abstract class QueryFilters
 
     }
 
+    /**
+     * Filter by Cashbook Category ID (supports single ID, comma-separated IDs, or 'uncategorized').
+     */
+    public function cashbook_category_id(string $value = ''): Builder
+    {
+        $val = trim($value);
+        if ($val === '' || $val === 'all') {
+            return $this->builder;
+        }
 
+        $table = $this->builder->getModel()->getTable();
+        if (! in_array('cashbook_category_id', $this->tableColumns(), true)) {
+            return $this->builder;
+        }
 
+        if ($val === 'uncategorized' || $val === 'none') {
+            return $this->builder->whereNull("{$table}.cashbook_category_id");
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', $val)), fn (int $v) => $v > 0)));
+        if (empty($ids)) {
+            return $this->builder;
+        }
+
+        return $this->builder->whereIn("{$table}.cashbook_category_id", $ids);
+    }
+
+    /**
+     * Filter by Cashbook Subcategory ID (supports single ID, comma-separated IDs, or 'uncategorized').
+     */
+    public function cashbook_subcategory_id(string $value = ''): Builder
+    {
+        $val = trim($value);
+        if ($val === '' || $val === 'all') {
+            return $this->builder;
+        }
+
+        $table = $this->builder->getModel()->getTable();
+        if (! in_array('cashbook_subcategory_id', $this->tableColumns(), true)) {
+            return $this->builder;
+        }
+
+        if ($val === 'uncategorized' || $val === 'none') {
+            return $this->builder->whereNull("{$table}.cashbook_subcategory_id");
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', $val)), fn (int $v) => $v > 0)));
+        if (empty($ids)) {
+            return $this->builder;
+        }
+
+        return $this->builder->whereIn("{$table}.cashbook_subcategory_id", $ids);
+    }
 }

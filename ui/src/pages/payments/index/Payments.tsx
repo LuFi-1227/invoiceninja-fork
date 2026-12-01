@@ -52,6 +52,7 @@ import { Guard } from '$app/common/guards/Guard';
 import { ImportButton } from '$app/components/import/ImportButton';
 import { InputLabel } from '$app/components/forms';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useCashbookCategoryFilter } from '$app/components/cashbook/useCashbookCategoryFilter';
 
 export default function Payments() {
   useTitle('payments');
@@ -60,6 +61,10 @@ export default function Payments() {
 
   const hasPermission = useHasPermission();
   const disableNavigation = useDisableNavigation();
+  const {
+    querySuffix: categoryQuerySuffix,
+    FilterControls: CategoryFilterControls,
+  } = useCashbookCategoryFilter('income');
 
   const actions = useActions();
   const filters = usePaymentFilters();
@@ -122,7 +127,7 @@ export default function Payments() {
           shouldShowTagFilter ? ',tags' : ''
         }&without_deleted_clients=true&sort=id|desc${
           shouldShowTagFilter ? '' : '&tag_ids='
-        }`}
+        }${categoryQuerySuffix}`}
         linkToCreate="/payments/create"
         bulkRoute="/api/v1/payments/bulk"
         linkToEdit="/payments/:id/edit"
@@ -135,6 +140,7 @@ export default function Payments() {
         showRestore={(resource: Payment) => !resource.is_deleted}
         rightSide={
           <div className="flex items-center space-x-2">
+            {CategoryFilterControls}
             <DataTableColumnsPicker
               columns={paymentColumns as unknown as string[]}
               defaultColumns={defaultColumns}

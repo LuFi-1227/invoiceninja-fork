@@ -439,10 +439,15 @@ Route::group(['middleware' => ['throttle:api', 'token_auth', 'valid_json','local
     // Contracts & Assinafy Electronic Signatures
     Route::get('contracts', [\App\Http\Controllers\ContractController::class, 'index'])->name('contracts.index');
     Route::post('contracts', [\App\Http\Controllers\ContractController::class, 'store'])->name('contracts.store');
+    Route::post('contracts/preview_pdf', [\App\Http\Controllers\ContractController::class, 'previewPdf'])->name('contracts.preview_pdf');
     Route::put('contracts/{id}', [\App\Http\Controllers\ContractController::class, 'update'])->whereNumber('id')->name('contracts.update');
     Route::delete('contracts/{id}', [\App\Http\Controllers\ContractController::class, 'destroy'])->whereNumber('id')->name('contracts.destroy');
     Route::post('contracts/{id}/send_to_assinafy', [\App\Http\Controllers\ContractController::class, 'sendToAssinafy'])->whereNumber('id')->name('contracts.send_to_assinafy');
     Route::post('contracts/{id}/sync_assinafy', [\App\Http\Controllers\ContractController::class, 'syncAssinafy'])->whereNumber('id')->name('contracts.sync_assinafy');
+    Route::post('contracts/{id}/duplicate', [\App\Http\Controllers\ContractController::class, 'duplicate'])->whereNumber('id')->name('contracts.duplicate');
+    Route::post('contracts/{id}/cancel', [\App\Http\Controllers\ContractController::class, 'cancel'])->whereNumber('id')->name('contracts.cancel');
+    Route::post('contracts/{id}/generate_billing', [\App\Http\Controllers\ContractController::class, 'generateBilling'])->whereNumber('id')->name('contracts.generate_billing');
+    Route::post('contracts/{id}/send_whatsapp', [\App\Http\Controllers\ContractController::class, 'sendWhatsApp'])->whereNumber('id')->name('contracts.send_whatsapp');
     Route::get('contracts/{id}/download', [\App\Http\Controllers\ContractController::class, 'downloadPdf'])->whereNumber('id')->name('contracts.download');
 
     Route::get('contract_templates', [\App\Http\Controllers\ContractController::class, 'indexTemplates'])->name('contract_templates.index');

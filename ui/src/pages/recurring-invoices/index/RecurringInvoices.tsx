@@ -46,6 +46,7 @@ import { useDisableNavigation } from '$app/common/hooks/useDisableNavigation';
 import { useFooterColumns } from '../common/hooks/useFooterColumns';
 import { DataTableFooterColumnsPicker } from '$app/components/DataTableFooterColumnsPicker';
 import { useReactSettings } from '$app/common/hooks/useReactSettings';
+import { useCashbookCategoryFilter } from '$app/components/cashbook/useCashbookCategoryFilter';
 
 export default function RecurringInvoices() {
   useTitle('recurring_invoices');
@@ -54,6 +55,10 @@ export default function RecurringInvoices() {
 
   const hasPermission = useHasPermission();
   const disableNavigation = useDisableNavigation();
+  const {
+    querySuffix: categoryQuerySuffix,
+    FilterControls: CategoryFilterControls,
+  } = useCashbookCategoryFilter('income');
 
   const [sliderRecurringInvoiceId, setSliderRecurringInvoiceId] =
     useState<string>('');
@@ -117,7 +122,7 @@ export default function RecurringInvoices() {
           shouldShowTagFilter ? ',tags' : ''
         }&without_deleted_clients=true&sort=id|desc${
           shouldShowTagFilter ? '' : '&tag_ids='
-        }`}
+        }${categoryQuerySuffix}`}
         linkToCreate="/recurring_invoices/create"
         linkToEdit="/recurring_invoices/:id/edit"
         bulkRoute="/api/v1/recurring_invoices/bulk"
@@ -129,6 +134,7 @@ export default function RecurringInvoices() {
         withResourcefulActions
         rightSide={
           <div className="flex items-center space-x-2">
+            {CategoryFilterControls}
             {Boolean(reactSettings.show_table_footer) && (
               <DataTableFooterColumnsPicker
                 table="recurringInvoice"

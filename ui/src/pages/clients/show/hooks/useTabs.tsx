@@ -64,6 +64,10 @@ export function useTabs(params: Params) {
       href: route('/clients/:id/recurring_expenses', { id }),
     },
     {
+      name: 'Contratos',
+      href: route('/clients/:id/contracts', { id }),
+    },
+    {
       name: `${t('history')} / ${t('activity')}`,
       href: route('/clients/:id/history_and_activities', { id }),
     },

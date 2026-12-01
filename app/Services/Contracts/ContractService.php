@@ -131,23 +131,21 @@ class ContractService
     }
 
     /**
-     * Render Contract HTML into a clean PDF binary and store it under storage/app/contracts/.
+     * Render Contract HTML into a PDF binary (reused for preview and persisted files).
      */
-    public function buildAndStorePdfFromHtml(Contract $contract): string
+    public function renderHtmlToPdfBinary(Company $company, string $title, string $number, string $bodyHtml): string
     {
-        $company = $contract->company;
         $companyName = e($company->settings->name ?? ($company->name ?? 'GestoreMio'));
-        $title = e($contract->title);
-        $number = e($contract->number ?: ('#' . $contract->id));
-
-        $bodyHtml = $contract->content ?: '<p>Contrato sem conteúdo.</p>';
+        $safeTitle = e($title ?: 'Contrato');
+        $safeNumber = e($number ?: 'RASCUNHO');
+        $safeBody = $bodyHtml ?: '<p>Contrato sem conteúdo.</p>';
 
         $fullHtml = <<<HTML
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>{$title}</title>
+<title>{$safeTitle}</title>
 <style>
   @page { size: A4 portrait; margin: 20mm 18mm; }
   body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.55; color: #1e293b; }
@@ -162,9 +160,9 @@ class ContractService
 <body>
   <div class="doc-header">
     <div class="doc-company">{$companyName}</div>
-    <div class="doc-meta">Contrato {$number} &bull; {$title}</div>
+    <div class="doc-meta">Contrato {$safeNumber} &bull; {$safeTitle}</div>
   </div>
-  <div class="doc-body">{$bodyHtml}</div>
+  <div class="doc-body">{$safeBody}</div>
   <div class="doc-footer">Documento gerado pelo sistema {$companyName} para assinatura eletrônica via Assinafy</div>
 </body>
 </html>
@@ -178,7 +176,21 @@ HTML;
         $dompdf->loadHtml($fullHtml);
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
-        $binary = $dompdf->output();
+
+        return $dompdf->output();
+    }
+
+    /**
+     * Render Contract HTML into a clean PDF binary and store it under storage/app/contracts/.
+     */
+    public function buildAndStorePdfFromHtml(Contract $contract): string
+    {
+        $binary = $this->renderHtmlToPdfBinary(
+            $contract->company,
+            $contract->title,
+            $contract->number ?: ('#' . $contract->id),
+            $contract->content ?: '<p>Contrato sem conteúdo.</p>'
+        );
 
         $dir = storage_path('app/contracts/company_' . $contract->company_id);
         if (! File::exists($dir)) {
@@ -308,13 +320,128 @@ HTML;
             ]);
 
             $this->downloadAndStoreSignedPdf($contract, $api);
+
+            if ($contract->auto_generate_billing && $contract->billing_type !== 'none') {
+                try {
+                    $this->generateBillingForContract($contract);
+                } catch (\Throwable $be) {
+                    Log::warning("ContractService auto billing failed for contract {$contract->id}: " . $be->getMessage());
+                }
+            }
         } elseif (in_array($remoteStatus, ['declined', 'rejected', 'cancelled'], true)) {
             $contract->status = Contract::STATUS_CANCELLED;
         }
 
         $contract->save();
 
-        return $contract->load(['client:id,name', 'signers']);
+        return $contract->load(['client:id,name', 'signers', 'cashbookCategory:id,name,color', 'cashbookSubcategory:id,name,color']);
+    }
+
+    /**
+     * Generate an Invoice or RecurringInvoice linked to this contract,
+     * cascading client, amount, dates, and cashbook_category_id / cashbook_subcategory_id.
+     *
+     * @return array{type: string, id: int, hashed_id: string, number: string|null}
+     */
+    public function generateBillingForContract(Contract $contract, ?string $type = null, ?int $frequencyId = null): array
+    {
+        if (! $contract->client_id || ! $contract->client) {
+            throw new \RuntimeException('Vincule um cliente ao contrato antes de gerar uma fatura ou recorrência.');
+        }
+
+        $billingType = $type ?: ($contract->billing_type !== 'none' ? $contract->billing_type : 'invoice');
+        $company = $contract->company;
+        $client = $contract->client;
+        $userId = $contract->user_id ?: ($company->owner()?->id ?? 1);
+
+        $lineItem = (object) [
+            'product_key' => $contract->number ?: 'CONTRATO',
+            'notes' => $contract->title,
+            'cost' => (float) $contract->value,
+            'quantity' => 1,
+            'tax_name1' => '',
+            'tax_rate1' => 0,
+            'tax_name2' => '',
+            'tax_rate2' => 0,
+            'tax_name3' => '',
+            'tax_rate3' => 0,
+            'discount' => 0,
+            'type_id' => '1',
+        ];
+
+        if ($billingType === 'recurring_invoice') {
+            if ($contract->recurring_invoice_id) {
+                $existing = \App\Models\RecurringInvoice::find($contract->recurring_invoice_id);
+                if ($existing && ! $existing->is_deleted) {
+                    return [
+                        'type' => 'recurring_invoice',
+                        'id' => $existing->id,
+                        'hashed_id' => $existing->hashed_id,
+                        'number' => $existing->number,
+                    ];
+                }
+            }
+
+            $rec = \App\Factory\RecurringInvoiceFactory::create($company->id, $userId);
+            $rec->client_id = $client->id;
+            $rec->frequency_id = $frequencyId ?: ($contract->billing_frequency_id ?: \App\Models\RecurringInvoice::FREQUENCY_MONTHLY);
+            $rec->next_send_date = $contract->start_date ?: now()->format('Y-m-d');
+            $rec->next_send_date_client = $rec->next_send_date;
+            $rec->remaining_cycles = -1;
+            $rec->line_items = [$lineItem];
+            $rec->public_notes = "Gerado automaticamente a partir do Contrato {$contract->number} - {$contract->title}";
+            $rec->cashbook_category_id = $contract->cashbook_category_id;
+            $rec->cashbook_subcategory_id = $contract->cashbook_subcategory_id;
+            $rec = $rec->calc()->getRecurringInvoice();
+            $rec->status_id = \App\Models\RecurringInvoice::STATUS_ACTIVE;
+            $rec->save();
+
+            $contract->recurring_invoice_id = $rec->id;
+            $contract->billing_type = 'recurring_invoice';
+            $contract->save();
+
+            return [
+                'type' => 'recurring_invoice',
+                'id' => $rec->id,
+                'hashed_id' => $rec->hashed_id,
+                'number' => $rec->number,
+            ];
+        }
+
+        if ($contract->invoice_id) {
+            $existingInv = \App\Models\Invoice::find($contract->invoice_id);
+            if ($existingInv && ! $existingInv->is_deleted) {
+                return [
+                    'type' => 'invoice',
+                    'id' => $existingInv->id,
+                    'hashed_id' => $existingInv->hashed_id,
+                    'number' => $existingInv->number,
+                ];
+            }
+        }
+
+        $inv = \App\Factory\InvoiceFactory::create($company->id, $userId);
+        $inv->client_id = $client->id;
+        $inv->date = $contract->start_date ?: now()->format('Y-m-d');
+        $inv->due_date = now()->addDays(5)->format('Y-m-d');
+        $inv->line_items = [$lineItem];
+        $inv->public_notes = "Gerado automaticamente a partir do Contrato {$contract->number} - {$contract->title}";
+        $inv->cashbook_category_id = $contract->cashbook_category_id;
+        $inv->cashbook_subcategory_id = $contract->cashbook_subcategory_id;
+        $inv = $inv->calc()->getInvoice();
+        $inv->status_id = \App\Models\Invoice::STATUS_SENT;
+        $inv->save();
+
+        $contract->invoice_id = $inv->id;
+        $contract->billing_type = 'invoice';
+        $contract->save();
+
+        return [
+            'type' => 'invoice',
+            'id' => $inv->id,
+            'hashed_id' => $inv->hashed_id,
+            'number' => $inv->number,
+        ];
     }
 
     public function downloadAndStoreSignedPdf(Contract $contract, AssinafyApi $api): ?string
