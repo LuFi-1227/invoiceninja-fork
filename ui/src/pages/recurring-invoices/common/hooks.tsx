@@ -842,7 +842,7 @@ export function useRecurringInvoiceColumns() {
     {
       column: 'discount',
       id: 'discount',
-      label: t('discount'),
+      label: t('discount_until_due_date'),
       format: (value, recurringInvoice) =>
         recurringInvoice.is_amount_discount
           ? formatMoney(

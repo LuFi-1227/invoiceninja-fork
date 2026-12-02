@@ -28,7 +28,7 @@
     <link rel="shortcut icon" href="/favicon.ico?v=gestoremio" />
     <link rel="apple-touch-icon" href="/logo180.png?v=gestoremio" />
     <link rel="manifest" href="/manifest.json" />
-    <script type="module" crossorigin src="/bundle.C9E4dsth.js"></script>
+    <script type="module" crossorigin src="/bundle.4ntnQO8A.js"></script>
     <link rel="modulepreload" crossorigin href="/rolldown-runtime-CNC7AqOf.js">
     <link rel="modulepreload" crossorigin href="/react-Augu_vA3.js">
     <link rel="modulepreload" crossorigin href="/jsx-runtime-CTknu7_t.js">
@@ -133,7 +133,7 @@
     <link rel="modulepreload" crossorigin href="/Invoice-x_MfXYXV.js">
     <link rel="modulepreload" crossorigin href="/useDateTime-Ds1gdbfk.js">
     <link rel="modulepreload" crossorigin href="/useGetSetting-DMNg08AE.js">
-    <link rel="modulepreload" crossorigin href="/hooks-BGfAXZZY.js">
+    <link rel="modulepreload" crossorigin href="/hooks-D29NjeLY.js">
     <link rel="modulepreload" crossorigin href="/useTitle-BNGEDaN5.js">
     <link rel="modulepreload" crossorigin href="/Tabs-B5Kfc0A3.js">
     <link rel="modulepreload" crossorigin href="/ValidationAlert-DtBOgWAw.js">
@@ -161,7 +161,7 @@
     <link rel="modulepreload" crossorigin href="/dist-ItKxkH-G.js">
     <link rel="modulepreload" crossorigin href="/editor.api-D67F9Akq.js">
     <link rel="modulepreload" crossorigin href="/monaco.contribution-GvmOpcHO.js">
-    <link rel="modulepreload" crossorigin href="/src-koh31vL7.js">
+    <link rel="modulepreload" crossorigin href="/src-BtXb_CdG.js">
     <link rel="stylesheet" crossorigin href="/forms-CZOhJl4e.css">
     <link rel="stylesheet" crossorigin href="/editor-BjLDz43t.css">
     <link rel="stylesheet" crossorigin href="/src-CUNBXIkS.css">

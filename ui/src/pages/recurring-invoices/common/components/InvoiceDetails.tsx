@@ -177,7 +177,7 @@ export function InvoiceDetails(props: Props) {
           />
         </Element>
 
-        <Element leftSide={t('discount')}>
+        <Element leftSide={t('discount_until_due_date')}>
           <div className="flex space-x-2">
             <div className="w-full lg:w-1/2">
               <SelectField
