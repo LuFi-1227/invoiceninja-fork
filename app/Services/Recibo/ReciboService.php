@@ -87,6 +87,7 @@ class ReciboService
             && (
                 !str_contains((string) ($design->design->body ?? ''), '<ninja>')
                 || str_contains((string) ($design->design->body ?? ''), '|raw')
+                || str_contains((string) ($design->design->body ?? ''), 'src="{{ company.logo }}"')
             )
         ) {
             $design->design = self::defaultDesignObject();
@@ -582,7 +583,7 @@ HTML;
     <tr>
       <td style="width: 55%;">
         {% if company.logo %}
-          <img class="company-logo" src="{{ company.logo }}" alt="{{ company.name }}">
+          <img class="company-logo" src="$company.logo" alt="{{ company.name }}">
         {% endif %}
         <div class="company-name">{{ company.name }}</div>
         <div class="company-meta">

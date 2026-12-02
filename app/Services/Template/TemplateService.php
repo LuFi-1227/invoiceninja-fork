@@ -187,10 +187,10 @@ class TemplateService
     {
         $this->compose()
              ->processData($data)
+             ->processScalars()
              ->setGlobals()
              ->parseNinjaBlocks()
              ->processVariables($data)
-             ->processScalars()
              ->parseGlobalStacks()
              ->parseVariables();
 
@@ -1430,7 +1430,7 @@ class TemplateService
             'postal_city_state' => $this->company->present()->cityStateZip($settings->city, $settings->state, $settings->postal_code, true) ?: ' ',
             'postal_city' => $this->company->present()->cityStateZip($settings->city, null, $settings->postal_code, true) ?: ' ',
             'name' => $this->company->present()->name(),
-            'logo' => $this->company->present()->logo() ?: '',
+            'logo' => $this->company->present()->logo_base64($settings) ?: ($this->company->present()->logo($settings) ?: ''),
             'classification' => $settings->classification ?: '',
             'address1' => $settings->address1 ?: '',
             'address2' => $settings->address2 ?: '',
