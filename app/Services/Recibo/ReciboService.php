@@ -42,6 +42,7 @@ class ReciboService
             if ($decodedId) {
                 $design = Design::withTrashed()->find($decodedId);
                 if ($design) {
+                    $this->upgradeDefaultDesignIfNeeded($design);
                     return $design;
                 }
             }
@@ -54,6 +55,7 @@ class ReciboService
             ->first();
 
         if ($existing) {
+            $this->upgradeDefaultDesignIfNeeded($existing);
             $this->ensureCompanySettingDesign($company, $existing);
             return $existing;
         }
@@ -72,6 +74,24 @@ class ReciboService
         $this->ensureCompanySettingDesign($company, $design);
 
         return $design;
+    }
+
+    /**
+     * Upgrade older default receipt design records missing the <ninja> Twig block wrapper.
+     */
+    private function upgradeDefaultDesignIfNeeded(Design $design): void
+    {
+        if (
+            $design->name === self::DEFAULT_DESIGN_NAME
+            && is_object($design->design)
+            && (
+                !str_contains((string) ($design->design->body ?? ''), '<ninja>')
+                || str_contains((string) ($design->design->body ?? ''), '|raw')
+            )
+        ) {
+            $design->design = self::defaultDesignObject();
+            $design->save();
+        }
     }
 
     /**
@@ -552,6 +572,7 @@ class ReciboService
 HTML;
 
         $body = <<<'HTML'
+<ninja>
 <div class="receipt-container">
   {% set payment = payments|first %}
   {% set inv = payment.invoices|first %}
@@ -631,7 +652,7 @@ HTML;
           <tr>
             <td>
               {% if item.product_key %}<div class="item-name">{{ item.product_key }}</div>{% endif %}
-              {% if item.notes %}<div class="item-notes">{{ item.notes|raw }}</div>{% endif %}
+              {% if item.notes %}<div class="item-notes">{{ item.notes }}</div>{% endif %}
             </td>
             <td class="right">{{ item.quantity }}</td>
             <td class="right">{{ item.cost }}</td>
@@ -690,6 +711,7 @@ HTML;
     <div style="margin-top: 6px;">Obrigado pela preferência! Este recibo comprova a quitação do pagamento acima discriminado.</div>
   </div>
 </div>
+</ninja>
 HTML;
 
         return (object) [
