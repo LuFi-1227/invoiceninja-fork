@@ -70,6 +70,38 @@ class TemplateMock
         $this->engines['tasks'] = json_decode($this->task_data, true);
         $this->engines['projects'] = json_decode($this->project_data, true);
         $this->engines['payments'] = json_decode($this->payment_data, true);
+        if (is_array($this->engines['payments']) && is_array($this->engines['invoices'])) {
+            $sampleInvoice = $this->engines['invoices'][0] ?? null;
+            if ($sampleInvoice) {
+                $this->engines['payments'] = array_map(function ($payment) use ($sampleInvoice) {
+                    if (empty($payment['invoices'])) {
+                        $payment['invoices'] = [[
+                            'number' => $sampleInvoice['number'] ?? '0001',
+                            'date' => $sampleInvoice['date'] ?? '',
+                            'due_date' => $sampleInvoice['due_date'] ?? '',
+                            'subtotal' => $sampleInvoice['amount'] ?? ($payment['amount'] ?? '$0.00'),
+                            'subtotal_raw' => $sampleInvoice['amount_raw'] ?? ($payment['amount_raw'] ?? 0),
+                            'discount_amount' => '$0.00',
+                            'discount_amount_raw' => 0,
+                            'discount' => $sampleInvoice['discount'] ?? 0,
+                            'is_amount_discount' => $sampleInvoice['is_amount_discount'] ?? false,
+                            'total_taxes' => $sampleInvoice['total_taxes'] ?? '$0.00',
+                            'total_taxes_raw' => $sampleInvoice['total_taxes_raw'] ?? 0,
+                            'amount' => $sampleInvoice['amount'] ?? ($payment['amount'] ?? '$0.00'),
+                            'amount_raw' => $sampleInvoice['amount_raw'] ?? ($payment['amount_raw'] ?? 0),
+                            'paid_to_date' => $payment['amount'] ?? '$0.00',
+                            'paid_to_date_raw' => $payment['amount_raw'] ?? 0,
+                            'balance' => '$0.00',
+                            'balance_raw' => 0,
+                            'pivot_amount' => $payment['amount'] ?? '$0.00',
+                            'pivot_amount_raw' => $payment['amount_raw'] ?? 0,
+                            'line_items' => $sampleInvoice['line_items'] ?? [],
+                        ]];
+                    }
+                    return $payment;
+                }, $this->engines['payments']);
+            }
+        }
         $this->engines['purchase_orders'] = json_decode($this->purchase_order_data, true);
         $this->engines['entity'] = $this->generateEntityDataArray();
 

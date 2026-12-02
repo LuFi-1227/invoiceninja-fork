@@ -20,7 +20,17 @@
             @endif
         </div>
 
-        <p style="margin-bottom: 25px;">Sua Nota Fiscal de Serviço (NFS-e) foi emitida com sucesso pelo Asaas e o arquivo PDF segue em anexo a este e-mail.</p>
+        @if(!empty($has_receipt))
+            <p style="margin-bottom: 25px;">Sua Nota Fiscal de Serviço (NFS-e) foi emitida com sucesso pelo Asaas. Os arquivos PDF da Nota Fiscal e do Recibo de Pagamento seguem em anexo a este e-mail.</p>
+        @else
+            <p style="margin-bottom: 25px;">
+            @if(!empty($has_receipt))
+                Sua Nota Fiscal de Serviço (NFS-e) e o Recibo de Pagamento foram emitidos com sucesso e ambos os arquivos PDF seguem em anexo a este e-mail.
+            @else
+                Sua Nota Fiscal de Serviço (NFS-e) foi emitida com sucesso pelo Asaas e o arquivo PDF segue em anexo a este e-mail.
+            @endif
+        </p>
+        @endif
 
         @if(!empty($url))
         <div style="margin: 25px 0;">

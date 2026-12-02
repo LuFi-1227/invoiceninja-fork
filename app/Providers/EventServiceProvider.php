@@ -501,6 +501,7 @@ class EventServiceProvider extends ServiceProvider
         ],
         InvoiceWasPaid::class => [
             InvoicePaidActivity::class,
+            \App\Listeners\Invoice\SendInvoiceReceipt::class,
         ],
         InvoiceWasViewed::class => [
             InvoiceViewedActivity::class,

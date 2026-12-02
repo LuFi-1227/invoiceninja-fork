@@ -16,12 +16,16 @@ class NotaFiscalMail extends Mailable
     public Invoice $invoice;
     public array $nfData;
     public string $paymentMethod;
+    public ?string $receiptPdfBase64;
+    public ?string $receiptFilename;
 
-    public function __construct(Invoice $invoice, array $nfData, string $paymentMethod = '')
+    public function __construct(Invoice $invoice, array $nfData, string $paymentMethod = '', ?string $receiptPdfBytes = null, ?string $receiptFilename = null)
     {
         $this->invoice = $invoice;
         $this->nfData = $nfData;
         $this->paymentMethod = $paymentMethod;
+        $this->receiptPdfBase64 = $receiptPdfBytes ? base64_encode($receiptPdfBytes) : null;
+        $this->receiptFilename = $receiptFilename;
     }
 
     public function build()
@@ -37,7 +41,7 @@ class NotaFiscalMail extends Mailable
         $value = (float) ($this->nfData['value'] ?? $this->invoice->amount);
         $validationCode = (string) ($this->nfData['validationCode'] ?? '');
 
-        $subject = "Nota Fiscal de Serviço emitida - Fatura #{$this->invoice->number}" . ($nfNumber ? " (NFS-e Nº {$nfNumber})" : '');
+        $subject = "Nota Fiscal de Serviço emitida" . (!empty($this->receiptPdfBase64) ? " e Recibo de Pagamento" : "") . " - Fatura #{$this->invoice->number}" . ($nfNumber ? " (NFS-e Nº {$nfNumber})" : '');
 
         $mail = $this->subject($subject)
             ->view('email.client.nota_fiscal', [
@@ -52,6 +56,7 @@ class NotaFiscalMail extends Mailable
                 'validation_code' => $validationCode,
                 'value' => $value,
                 'payment_method' => $this->paymentMethod,
+                'has_receipt' => !empty($this->receiptPdfBase64),
                 'url' => $pdfUrl,
                 'xml_url' => $xmlUrl,
                 'signature' => $company ? ($company->owner() ? $company->owner()->signature : '') : '',
@@ -69,6 +74,16 @@ class NotaFiscalMail extends Mailable
                 }
             } catch (\Throwable $e) {
                 Log::warning("Could not download Asaas Nota Fiscal PDF for attachment: " . $e->getMessage());
+            }
+        }
+
+        if (!empty($this->receiptPdfBase64)) {
+            $receiptBytes = base64_decode($this->receiptPdfBase64, true);
+            if (!empty($receiptBytes)) {
+                $receiptFilename = $this->receiptFilename ?: ('Recibo_Fatura_' . ($this->invoice->number ?: $this->invoice->id) . '.pdf');
+                $mail->attachData($receiptBytes, $receiptFilename, [
+                    'mime' => 'application/pdf',
+                ]);
             }
         }
 

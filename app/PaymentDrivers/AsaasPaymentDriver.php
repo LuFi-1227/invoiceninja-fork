@@ -353,6 +353,12 @@ class AsaasPaymentDriver extends BaseDriver
                     // If Asaas immediately authorized the invoice with pdfUrl:
                     if ($nfResponse && ($nfResponse['status'] ?? '') === 'AUTHORIZED' && !empty($nfResponse['pdfUrl'])) {
                         $nfService->sendNotaFiscalToClient($invoice, $nfResponse, $paymentData['billingType'] ?? 'PIX');
+                    } elseif (!$nfResponse) {
+                        $reciboService = new \App\Services\Recibo\ReciboService();
+                        $paidRecord = isset($payment) ? $payment : ($existingPayment ?? null);
+                        if (!$reciboService->shouldWaitForNotaFiscal($invoice, $paidRecord)) {
+                            $reciboService->sendReciboToClient($invoice, $paidRecord, $paymentData['billingType'] ?? null);
+                        }
                     }
                 } catch (\Throwable $e) {
                     Log::error("Asaas Nota Fiscal request failed for invoice {$invoice->id}, payment {$transactionId}: " . $e->getMessage());

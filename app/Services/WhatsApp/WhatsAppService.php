@@ -445,7 +445,7 @@ class WhatsAppService
     /**
      * Send Nota Fiscal (NFS-e) notification via WhatsApp.
      */
-    public function sendNotaFiscal(Invoice $invoice, array $nfData, string $paymentMethod = ''): array
+    public function sendNotaFiscal(Invoice $invoice, array $nfData, string $paymentMethod = '', ?string $receiptPdfBytes = null, ?string $receiptFilename = null): array
     {
         if (!$this->isConfigured()) {
             return [
@@ -469,7 +469,11 @@ class WhatsAppService
         $validationCode = $nfData['validationCode'] ?? '';
 
         $message = "Olá, *{$clientName}*!\n\n";
-        $message .= "Sua *Nota Fiscal de Serviço (NFS-e)* referente ao pagamento da Fatura #{$invoice->number} foi emitida com sucesso!\n\n";
+        if (!empty($receiptPdfBytes)) {
+            $message .= "Sua *Nota Fiscal de Serviço (NFS-e)* e o *Recibo de Pagamento* referentes à Fatura #{$invoice->number} seguem abaixo:\n\n";
+        } else {
+            $message .= "Sua *Nota Fiscal de Serviço (NFS-e)* referente ao pagamento da Fatura #{$invoice->number} foi emitida com sucesso!\n\n";
+        }
         if ($nfNumber) {
             $message .= "📄 *Número da NF:* {$nfNumber}\n";
         }
@@ -487,7 +491,7 @@ class WhatsAppService
         // 1. Send text message
         $result = $this->driver->sendTextMessage($recipientPhone, $message);
 
-        // 2. Send PDF document attachment if URL is available
+        // 2. Send NF PDF document attachment if URL is available
         if (!empty($pdfUrl)) {
             try {
                 $filename = 'Nota_Fiscal_' . ($nfNumber ?: $invoice->number) . '.pdf';
@@ -496,6 +500,69 @@ class WhatsAppService
                 $this->driver->sendDocument($recipientPhone, $pdfUrl, $filename, $caption);
             } catch (\Throwable $e) {
                 Log::warning("Could not send Nota Fiscal document attachment on WhatsApp: " . $e->getMessage());
+            }
+        }
+
+        // 3. Send Receipt PDF document attachment if available
+        if (!empty($receiptPdfBytes)) {
+            try {
+                $recFilename = $receiptFilename ?: ('Recibo_Fatura_' . ($invoice->number ?: $invoice->id) . '.pdf');
+                $recCaption = 'Recibo de Pagamento - Fatura #' . ($invoice->number ?: $invoice->id);
+
+                $this->driver->sendDocument($recipientPhone, $receiptPdfBytes, $recFilename, $recCaption);
+            } catch (\Throwable $e) {
+                Log::warning("Could not send Receipt document attachment on WhatsApp: " . $e->getMessage());
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Send Payment Receipt (PDF) to client via WhatsApp.
+     */
+    public function sendRecibo(Invoice $invoice, string $pdfBytes, ?\App\Models\Payment $payment = null, string $paymentMethod = ''): array
+    {
+        if (!$this->isConfigured()) {
+            return [
+                'success' => false,
+                'error' => 'WhatsApp não está configurado para esta empresa.',
+            ];
+        }
+
+        $recipientPhone = $this->getRecipientPhone($invoice);
+        if (empty($recipientPhone)) {
+            return [
+                'success' => false,
+                'error' => 'Nenhum telefone de WhatsApp válido cadastrado para este cliente.',
+            ];
+        }
+
+        $clientName = $invoice->client ? $invoice->client->present()->name() : 'Cliente';
+        $value = (float) ($payment ? $payment->amount : ($invoice->paid_to_date > 0 ? $invoice->paid_to_date : $invoice->amount));
+        $valueFormatted = number_format($value, 2, ',', '.');
+
+        $message = "Olá, *{$clientName}*!\n\n";
+        $message .= "Confirmamos o recebimento do pagamento da *Fatura #{$invoice->number}*.\n\n";
+        if ($payment && !empty($payment->number)) {
+            $message .= "🧾 *Recibo Nº:* {$payment->number}\n";
+        }
+        $message .= "💰 *Valor Pago:* R$ {$valueFormatted}\n";
+        if (!empty($paymentMethod)) {
+            $message .= "💳 *Forma de Pagamento:* {$paymentMethod}\n";
+        }
+        $message .= "\nO recibo em PDF segue em anexo.";
+
+        $result = $this->driver->sendTextMessage($recipientPhone, $message);
+
+        if (!empty($pdfBytes)) {
+            try {
+                $filename = 'Recibo_Fatura_' . ($invoice->number ?: $invoice->id) . '.pdf';
+                $caption = 'Recibo de Pagamento - Fatura #' . ($invoice->number ?: $invoice->id);
+
+                $this->driver->sendDocument($recipientPhone, $pdfBytes, $filename, $caption);
+            } catch (\Throwable $e) {
+                Log::warning("Could not send Receipt document attachment on WhatsApp: " . $e->getMessage());
             }
         }
 

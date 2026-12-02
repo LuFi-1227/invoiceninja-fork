@@ -429,6 +429,19 @@ class AsaasNotaFiscalService
 
         $paymentMethodLabel = $this->formatBillingTypeLabel($billingType);
 
+        // Generate and attach Receipt PDF so NF and Receipt are dispatched together
+        $receiptPdfBytes = null;
+        $receiptFilename = null;
+        try {
+            $reciboService = new \App\Services\Recibo\ReciboService();
+            $payment = $invoice->payments()->where('is_deleted', false)->latest('id')->first();
+            $receiptPdfBytes = $reciboService->generatePdf($invoice, $payment);
+            $receiptFilename = $reciboService->getReceiptFilename($invoice);
+            $reciboService->attachReciboToInvoice($invoice, $receiptPdfBytes);
+        } catch (\Throwable $e) {
+            Log::error("Failed to generate Receipt PDF for combined NF dispatch on invoice {$invoice->id}: " . $e->getMessage());
+        }
+
         $results = [
             'email' => null,
             'whatsapp' => null,
@@ -439,7 +452,7 @@ class AsaasNotaFiscalService
             try {
                 $whatsAppService = new WhatsAppService($invoice->company);
                 if ($whatsAppService->isConfigured()) {
-                    $waResult = $whatsAppService->sendNotaFiscal($invoice, $nfData, $paymentMethodLabel);
+                    $waResult = $whatsAppService->sendNotaFiscal($invoice, $nfData, $paymentMethodLabel, $receiptPdfBytes, $receiptFilename);
                     $results['whatsapp'] = $waResult;
                     Log::info("Dispatched Nota Fiscal via WhatsApp for invoice {$invoice->number}: " . json_encode($waResult));
                 } else {
@@ -459,7 +472,7 @@ class AsaasNotaFiscalService
 
                 if ($contact && !empty($contact->email)) {
                     $nmo = new NinjaMailerObject();
-                    $nmo->mailable = new NotaFiscalMail($invoice, $nfData, $paymentMethodLabel);
+                    $nmo->mailable = new NotaFiscalMail($invoice, $nfData, $paymentMethodLabel, $receiptPdfBytes);
                     $nmo->to_user = $contact;
                     $nmo->company = $invoice->company;
                     $nmo->settings = $invoice->company->settings;

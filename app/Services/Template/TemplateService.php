@@ -799,6 +799,42 @@ class TemplateService
             ];
         })->concat($credits)->sortBy('timestamp')->toArray();
 
+        $invoicesDetails = [];
+        if ($entity === null) {
+            $invoicesDetails = $payment->invoices->map(function ($invoice) use ($payment) {
+                $calc = $invoice->calc();
+                $lineItems = $invoice->line_items
+                    ? $this->padLineItems(
+                        collect($invoice->line_items)->map(fn ($item) => (object) (array) $item)->all(),
+                        $payment->client
+                    )
+                    : [];
+
+                return [
+                    'number' => $invoice->number ?: '',
+                    'date' => $this->translateDate($invoice->date, $payment->client->date_format(), $payment->client->locale()),
+                    'due_date' => $this->translateDate($invoice->due_date, $payment->client->date_format(), $payment->client->locale()),
+                    'subtotal' => Number::formatMoney($calc->getSubTotal(), $payment->client),
+                    'subtotal_raw' => $calc->getSubTotal(),
+                    'discount_amount' => Number::formatMoney($calc->getTotalDiscount(), $payment->client),
+                    'discount_amount_raw' => $calc->getTotalDiscount(),
+                    'discount' => $invoice->discount,
+                    'is_amount_discount' => (bool) $invoice->is_amount_discount,
+                    'total_taxes' => Number::formatMoney($invoice->total_taxes, $payment->client),
+                    'total_taxes_raw' => $invoice->total_taxes,
+                    'amount' => Number::formatMoney($invoice->amount, $payment->client),
+                    'amount_raw' => $invoice->amount,
+                    'paid_to_date' => Number::formatMoney($invoice->paid_to_date, $payment->client),
+                    'paid_to_date_raw' => $invoice->paid_to_date,
+                    'balance' => Number::formatMoney($invoice->balance, $payment->client),
+                    'balance_raw' => $invoice->balance,
+                    'pivot_amount' => Number::formatMoney($invoice->pivot->amount ?? $payment->amount, $payment->client),
+                    'pivot_amount_raw' => $invoice->pivot->amount ?? $payment->amount,
+                    'line_items' => $lineItems,
+                ];
+            })->values()->toArray();
+        }
+
         return [
             'status' => $payment->stringStatus($payment->status_id),
             'badge' => $payment->badgeForStatus(),
@@ -825,6 +861,7 @@ class TemplateService
             'updated_at' => $this->translateDate($payment->updated_at, $payment->client->date_format(), $payment->client->locale()),
             'client' => $this->getClient($payment),
             'paymentables' => $pivot,
+            'invoices' => $invoicesDetails,
             'refund_activity' => $this->getPaymentRefundActivity($payment),
             'user' => $this->userInfo($payment->user),
             'assigned_user' => $payment->assigned_user ? $this->userInfo($payment->assigned_user) : [],
@@ -1393,6 +1430,7 @@ class TemplateService
             'postal_city_state' => $this->company->present()->cityStateZip($settings->city, $settings->state, $settings->postal_code, true) ?: ' ',
             'postal_city' => $this->company->present()->cityStateZip($settings->city, null, $settings->postal_code, true) ?: ' ',
             'name' => $this->company->present()->name(),
+            'logo' => $this->company->present()->logo() ?: '',
             'classification' => $settings->classification ?: '',
             'address1' => $settings->address1 ?: '',
             'address2' => $settings->address2 ?: '',
