@@ -31,6 +31,7 @@ export default function Pdf() {
   const [invoice, setInvoice] = useState<Invoice>();
 
   const [deliveryNote, setDeliveryNote] = useState<boolean>(false);
+  const [receipt, setReceipt] = useState<boolean>(false);
 
   const [searchParams] = useSearchParams();
 
@@ -43,11 +44,14 @@ export default function Pdf() {
       if (searchParams.has('delivery_note')) {
         setDeliveryNote(true);
       }
+      if (searchParams.has('receipt')) {
+        setReceipt(true);
+      }
     }
   }, [data]);
 
   useEffect(() => {
-    if (invoice && !searchParams.has('delivery_note')) {
+    if (invoice && !searchParams.has('delivery_note') && !searchParams.has('receipt')) {
       setPdfUrl(url(invoice));
     }
   }, [invoice]);
@@ -77,8 +81,10 @@ export default function Pdf() {
             blobUrl={blobUrl}
             deliveryNote={deliveryNote}
             setDeliveryNote={setDeliveryNote}
-            onHandleDeliveryNote={(value, isDeliveryNote = deliveryNote) =>
-              isDeliveryNote
+            receipt={receipt}
+            setReceipt={setReceipt}
+            onHandleDeliveryNote={(value, isSpecial = deliveryNote || receipt) =>
+              isSpecial
                 ? setPdfUrl(value)
                 : setPdfUrl(url(invoice as Invoice))
             }

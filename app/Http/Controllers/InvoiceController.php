@@ -1104,6 +1104,19 @@ class InvoiceController extends BaseController
     }
 
     /**
+     * Download or preview a specific invoice payment receipt PDF.
+     */
+    public function receipt(ShowInvoiceRequest $request, Invoice $invoice)
+    {
+        $reciboService = new \App\Services\Recibo\ReciboService();
+        $filename = $reciboService->getReceiptFilename($invoice);
+
+        return response()->streamDownload(function () use ($reciboService, $invoice) {
+            echo $reciboService->generatePdf($invoice);
+        }, $filename, ['Content-Type' => 'application/pdf']);
+    }
+
+    /**
      * Update the specified resource in storage.
      *
      * @param UploadInvoiceRequest $request

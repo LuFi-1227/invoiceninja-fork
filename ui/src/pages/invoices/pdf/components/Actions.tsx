@@ -25,6 +25,8 @@ interface Props {
   blobUrl: string;
   deliveryNote: boolean;
   setDeliveryNote: Dispatch<SetStateAction<boolean>>;
+  receipt: boolean;
+  setReceipt: Dispatch<SetStateAction<boolean>>;
   onHandleDeliveryNote: (url: string, isDeliveryNote: boolean) => unknown;
   invoice: Invoice;
 }
@@ -42,6 +44,8 @@ export function Actions(props: Props) {
   const {
     deliveryNote,
     setDeliveryNote,
+    receipt,
+    setReceipt,
     blobUrl,
     invoice,
     onHandleDeliveryNote,
@@ -49,6 +53,9 @@ export function Actions(props: Props) {
 
   const handleDeliveryNoteChange = (value: boolean) => {
     setDeliveryNote(value);
+    if (value) {
+      setReceipt(false);
+    }
 
     value
       ? onHandleDeliveryNote(
@@ -60,8 +67,28 @@ export function Actions(props: Props) {
       : onHandleDeliveryNote(blobUrl, false);
   };
 
+  const handleReceiptChange = (value: boolean) => {
+    setReceipt(value);
+    if (value) {
+      setDeliveryNote(false);
+    }
+
+    value
+      ? onHandleDeliveryNote(
+          endpoint('/api/v1/invoices/:id/receipt?per_page=999999', {
+            id,
+          }),
+          true
+        )
+      : onHandleDeliveryNote(blobUrl, false);
+  };
+
   useEffect(() => {
-    handleDeliveryNoteChange(deliveryNote);
+    if (receipt) {
+      handleReceiptChange(true);
+    } else {
+      handleDeliveryNoteChange(deliveryNote);
+    }
   }, []);
 
   return (
@@ -71,6 +98,14 @@ export function Actions(props: Props) {
           label={t('delivery_note')}
           checked={deliveryNote}
           onChange={handleDeliveryNoteChange}
+        />
+      </span>
+
+      <span className="inline-flex items-center">
+        <Toggle
+          label={t('receipt') || 'Recibo'}
+          checked={receipt}
+          onChange={handleReceiptChange}
         />
       </span>
 
@@ -92,7 +127,7 @@ export function Actions(props: Props) {
 
       <Button
         className="flex items-center space-x-1"
-        onClick={() => downloadPdf(invoice, deliveryNote)}
+        onClick={() => downloadPdf(invoice, deliveryNote, receipt)}
       >
         <Icon element={MdDownload} color="white" />
         <span>{t('download')}</span>

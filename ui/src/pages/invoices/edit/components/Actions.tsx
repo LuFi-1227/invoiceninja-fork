@@ -272,6 +272,21 @@ export function useActions(params?: Params) {
     (invoice: Invoice) => (
       <EntityActionElement
         {...(!dropdown && {
+          key: 'receipt',
+        })}
+        entity="invoice"
+        actionKey="receipt"
+        isCommonActionSection={!dropdown}
+        tooltipText={`${t('receipt') || 'Recibo'} ${t('pdf')}`}
+        to={route('/invoices/:id/pdf?receipt=true', { id: invoice.id })}
+        icon={MdPictureAsPdf}
+      >
+        {t('receipt') || 'Recibo'} ({t('pdf')})
+      </EntityActionElement>
+    ),
+    (invoice: Invoice) => (
+      <EntityActionElement
+        {...(!dropdown && {
           key: 'download',
         })}
         entity="invoice"

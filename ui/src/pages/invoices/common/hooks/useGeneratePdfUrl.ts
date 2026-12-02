@@ -19,7 +19,14 @@ interface Props {
 }
 
 export function useGeneratePdfUrl(props: Props) {
-  return (resource: MailerResource, deliveryNote?: boolean) => {
+  return (resource: MailerResource, deliveryNote?: boolean, receipt?: boolean) => {
+    if (receipt) {
+      return endpoint('/api/v1/:resource/:id/receipt', {
+        resource: `${props.resourceType}s`,
+        id: resource.id,
+      });
+    }
+
     if (resource.invitations.length === 0) {
       return;
     }

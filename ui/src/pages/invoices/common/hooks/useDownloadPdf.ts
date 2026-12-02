@@ -25,8 +25,8 @@ export function useDownloadPdf(props: Props) {
   const queryClient = useQueryClient();
   const url = useGeneratePdfUrl({ resourceType: props.resource });
 
-  return (resource: MailerResource, deliveryNote?: boolean) => {
-    const downloadableUrl = url(resource, deliveryNote);
+  return (resource: MailerResource, deliveryNote?: boolean, receipt?: boolean) => {
+    const downloadableUrl = url(resource, deliveryNote, receipt);
 
     if (downloadableUrl) {
       toast.processing();
