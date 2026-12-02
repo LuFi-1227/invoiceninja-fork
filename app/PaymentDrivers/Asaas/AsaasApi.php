@@ -14,6 +14,7 @@ namespace App\PaymentDrivers\Asaas;
 
 use App\Models\Client;
 use App\Models\Invoice;
+use App\Utils\Number;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -418,6 +419,61 @@ class AsaasApi
                 'dueDateLimitDays' => 0,
                 'type' => 'FIXED',
             ],
+        ];
+    }
+
+    /**
+     * Build conditional email and WhatsApp discount-until-due-date notices.
+     *
+     * Returns null when the invoice has no global discount.
+     */
+    public static function buildDiscountNotice(?Invoice $invoice): ?array
+    {
+        if (! $invoice) {
+            return null;
+        }
+
+        $discountAmount = round((float) $invoice->calc()->getTotalDiscount(), 2);
+
+        if ($discountAmount <= 0) {
+            return null;
+        }
+
+        $client = $invoice->client;
+        $fullAmount = round((float) $invoice->amount + $discountAmount, 2);
+        $fullAmountFormatted = Number::formatMoney($fullAmount, $client);
+        $discountFormatted = Number::formatMoney($discountAmount, $client);
+
+        if ($invoice->is_amount_discount) {
+            $discountLabel = $discountFormatted;
+        } else {
+            $percentFormatted = Number::formatValueNoTrailingZeroes((float) $invoice->discount, $client);
+            $discountLabel = "{$percentFormatted}%";
+        }
+
+        $dueDateText = ! empty($invoice->due_date)
+            ? Carbon::parse($invoice->due_date)->format('d/m/Y')
+            : 'a data de vencimento';
+
+        $safeDiscount = htmlspecialchars($discountLabel, ENT_QUOTES, 'UTF-8');
+        $safeFullAmount = htmlspecialchars($fullAmountFormatted, ENT_QUOTES, 'UTF-8');
+        $safeDueDate = htmlspecialchars($dueDateText, ENT_QUOTES, 'UTF-8');
+
+        $innerTable = <<<HTML
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff8e6; border-left:4px solid #d97706; border-radius:4px;">
+  <tr>
+    <td style="padding:14px 18px; font-size:14px; line-height:1.5; color:#78350f;">
+      <strong>Condição de desconto:</strong> Está sendo concedido um desconto de <strong>{$safeDiscount}</strong> sobre o valor total de <strong>{$safeFullAmount}</strong>, válido <strong>somente até {$safeDueDate}</strong> se o pagamento ocorrer dentro do prazo.
+    </td>
+  </tr>
+</table>
+HTML;
+
+        return [
+            'email_row' => "<tr>\n  <td style=\"padding:12px 38px 0;\">\n{$innerTable}\n  </td>\n</tr>",
+            'email_div' => "<div style=\"margin:12px 0;\">\n{$innerTable}\n</div>",
+            'whatsapp' => "*Obs.:* O desconto de *{$discountLabel}* sobre o valor total de *{$fullAmountFormatted}* é válido *somente até {$dueDateText}* se o pagamento ocorrer até esta data.",
+            'plain' => "Obs.: O desconto de {$discountLabel} sobre o valor total de {$fullAmountFormatted} é válido somente até {$dueDateText} se o pagamento ocorrer até esta data.",
         ];
     }
 

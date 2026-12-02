@@ -16,6 +16,7 @@ use App\Jobs\Util\SystemLogger;
 use App\Models\Company;
 use App\Models\Invoice;
 use App\Models\SystemLog;
+use App\PaymentDrivers\Asaas\AsaasApi;
 use App\Services\Asaas\AsaasBoletoService;
 use App\Services\Invoice\GetInvoicePdf;
 use App\Services\WhatsApp\Contracts\WhatsAppDriverInterface;
@@ -238,6 +239,17 @@ class WhatsAppService
         $amountFormatted = Number::formatMoney($invoice->amount, $client);
         $dueDateFormatted = !empty($invoice->due_date) ? Carbon::parse($invoice->due_date)->format('d/m/Y') : 'À vista';
 
+        $discountNotice = AsaasApi::buildDiscountNotice($invoice);
+        $discountNote = $discountNotice['whatsapp'] ?? '';
+
+        if ($discountNote !== '' && !str_contains($template, ':discount_note')) {
+            if (str_contains($template, 'Qualquer dúvida')) {
+                $template = str_replace('Qualquer dúvida', $discountNote . "\n\nQualquer dúvida", $template);
+            } else {
+                $template .= "\n\n" . $discountNote;
+            }
+        }
+
         $replacements = [
             ':contact' => $contactName,
             ':client' => $client->present()->name(),
@@ -246,6 +258,7 @@ class WhatsAppService
             ':due_date' => $dueDateFormatted,
             ':link' => $link,
             ':company' => $this->company->present()->name(),
+            ':discount_note' => $discountNote,
         ];
 
         return str_replace(array_keys($replacements), array_values($replacements), $template);

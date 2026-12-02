@@ -186,6 +186,26 @@ class InvoiceEmailEngine extends BaseEmailEngine
             nlog('Asaas variables resolution skipped: ' . $e->getMessage());
         }
 
+        // Conditional discount-until-due-date block
+        $discountNotice = \App\PaymentDrivers\Asaas\AsaasApi::buildDiscountNotice($this->invoice);
+        $variables['$discount_due_date_block'] = $discountNotice['email_row'] ?? '';
+
+        if ($discountNotice !== null) {
+            $text_body .= "\n\n" . $discountNotice['plain'];
+
+            if (!str_contains($body_template, '$discount_due_date_block')) {
+                if (str_contains($body_template, '<!-- Pagamento -->')) {
+                    $body_template = str_replace(
+                        '<!-- Pagamento -->',
+                        $discountNotice['email_row'] . "\n          <!-- Pagamento -->",
+                        $body_template
+                    );
+                } else {
+                    $body_template .= $discountNotice['email_div'];
+                }
+            }
+        }
+
         $this->setTemplate($this->client->getSetting('email_style'))
             ->setContact($contact)
             ->setVariables($variables)//move make values into the htmlengine

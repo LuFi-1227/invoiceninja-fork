@@ -15,6 +15,7 @@ namespace App\PaymentDrivers\Asaas;
 use App\Exceptions\PaymentFailed;
 use App\Http\Requests\ClientPortal\Payments\PaymentResponseRequest;
 use App\Jobs\Util\SystemLogger;
+use App\Models\Invoice;
 use App\Models\PaymentHash;
 use App\Models\SystemLog;
 use App\PaymentDrivers\AsaasPaymentDriver;
@@ -130,8 +131,12 @@ class BankTransfer implements MethodInterface, LivewireMethodInterface
                     $asaasPayment = $existing;
                     $paymentId = $asaasPayment['id'];
                 } else {
+                    $invoiceModel = (count($invoices) === 1 && $firstInvoice && !empty($firstInvoice->invoice_id))
+                        ? Invoice::find($firstInvoice->invoice_id)
+                        : null;
+
                     $amountAndDiscount = AsaasApi::buildPaymentAmountAndDiscount(
-                        $firstInvoice,
+                        $invoiceModel,
                         (float) $data['amount']
                     );
 

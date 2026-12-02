@@ -724,7 +724,14 @@ class HtmlEngine
 
         $data['$asaas_linha_digitavel'] = ['value' => 'Disponível no link de pagamento', 'label' => ''];
         $data['$asaas_pix_payload'] = ['value' => 'Disponível no link de pagamento', 'label' => ''];
+        $data['$discount_due_date_block'] = ['value' => '', 'label' => ''];
         try {
+            if ($this->entity instanceof \App\Models\Invoice) {
+                $discountNotice = \App\PaymentDrivers\Asaas\AsaasApi::buildDiscountNotice($this->entity);
+                if ($discountNotice !== null) {
+                    $data['$discount_due_date_block'] = ['value' => $discountNotice['email_row'], 'label' => ''];
+                }
+            }
             if ($this->entity instanceof \App\Models\Invoice && (float) $this->entity->balance > 0) {
                 $service = \App\Services\Asaas\AsaasBoletoService::forInvoice($this->entity);
                 if ($service->isAvailable()) {

@@ -359,6 +359,8 @@ class EmailTemplateDefaults
             </td>
           </tr>
 
+          \$discount_due_date_block
+
           <!-- Pagamento -->
           <tr>
             <td style="background:\$theme_payment_bg; padding:32px 24px 28px; text-align:center;">
